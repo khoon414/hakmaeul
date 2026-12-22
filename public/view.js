@@ -1,10 +1,10 @@
 /* 화면 그리기, 시점, 캡처 */
 import * as THREE from 'three';
 import { BARS, TURN } from './settings.js';
-import { hub, $, clamp, backFloor, sillY, slope, DECK, hall, inStage, SHOW_SPACE, item, light, spotAt, commit, toast } from './core.js';
+import { hub, $, clamp, backFloor, sillY, slope, DECK, hall, inStage, SHOW_SPACE, item, light, spotAt, commit, toast, within, segD } from './core.js';
 import { view, phone } from './kit.js';
 import { groundAt, settle, buildItems } from './things.js';
-import { walls, roof, rig, buildStage, paintFloor } from './theater.js';
+import { walls, outline, roof, rig, buildStage, paintFloor } from './theater.js';
 import { lightTags, buildLights, tags, buildGuides } from './lights.js';
 
 export function rebuild(what = 'all') { // 3D와 계산 결과를 상태에 맞춘다
@@ -13,9 +13,11 @@ export function rebuild(what = 'all') { // 3D와 계산 결과를 상태에 맞�
 let queued = false, shadows = true;
 export function draw(sh) { if (sh === true) shadows = true; if (!queued) { queued = true; requestAnimationFrame(frame); } }
 let prev = 0;
+// 바깥벽을 걷어내고 안을 보여 줄지: 건물 위에 있거나, 밖에서 벽 너머로 충분히(약 22도) 내려다볼 때만 걷는다. 그보다 낮으면 막힌 건물로 보인다
+const lookIn = () => { const { x, y, z } = hub.cam.position, up = y - hub.S.stage.h; return up > -.1 && (within([x, z], outline) || up / Math.min(...outline.map((a, i) => segD([x, z], a, outline[(i + 1) % outline.length])[0])) > .4); };
 function frame(t) { // 바뀐 것이 있을 때만 그린다: 가만히 두면 배터리를 쓰지 않는다
   queued = false; if (!hub.renderer) return; hub.ctl.update(); hub.floorMesh.visible = SHOW_SPACE && hub.showFloor && (hub.camName === 'free' || hub.camName === 'top') && hub.tab !== 'light';
-  roof.visible = hub.cam.position.y < hub.S.stage.h - .1 && hub.camName !== 'door'; rig.visible = roof.visible || hub.tab === 'light'; hub.lightsG.children.forEach(o => { if (o.isGroup) o.visible = rig.visible; }); walls.forEach(q => q.g.visible = !(q.out && hub.cam.position.y > hub.S.stage.h - .1) && (hub.cam.position.x - q.x) * q.nx + (hub.cam.position.z - q.z) * q.nz > -.05); hub.renderer.shadowMap.needsUpdate = shadows; shadows = false; hub.renderer.toneMappingExposure = hub.camName === 'door' ? 2.1 : 1.25; hub.renderer.render(hub.world, hub.cam); placeTags();
+  roof.visible = hub.cam.position.y < hub.S.stage.h - .1 && hub.camName !== 'door'; rig.visible = roof.visible || hub.tab === 'light'; hub.lightsG.children.forEach(o => { if (o.isGroup) o.visible = rig.visible; }); const open = lookIn(); walls.forEach(q => q.g.visible = !(q.out && open) && (hub.cam.position.x - q.x) * q.nx + (hub.cam.position.z - q.z) * q.nz > -.05); hub.renderer.shadowMap.needsUpdate = shadows; shadows = false; hub.renderer.toneMappingExposure = hub.camName === 'door' ? 2.1 : 1.25; hub.renderer.render(hub.world, hub.cam); placeTags();
   if (hub.quality === 'auto' && !hub.lite && t - prev < 250) { hub.slow = t - prev > 45 ? hub.slow + 1 : Math.max(0, hub.slow - 1); if (hub.slow > 25) { hub.lite = true; setQuality(); toast('화면이 느려서 그림자를 끄고 가볍게 바꿨어요. 설정 탭에서 바꿀 수 있어요.'); } }
   prev = t;
 }
