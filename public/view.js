@@ -136,6 +136,16 @@ export function shift(v) {
   const p = hub.cam.position, keep = (at, by, a, b) => clamp(at + by, Math.min(a, at), Math.max(b, at)) - at;
   const d = new THREE.Vector3(keep(p.x, v.x, -25, 25), keep(p.y, v.y, -hub.S.stage.rise + .3, 30), keep(p.z, v.z, -20, 35)); p.add(d); hub.ctl.target.add(d); if (marked && d.lengthSq() > 1e-6) markCam(''); draw();
 }
+/* Q와 E로 아래위로 움직일 때(app.js의 walk). 극장 안에서 올라가다 천장에 닿으면 멈추고, 계속 누르고 있으면 HOLD초 뒤에 천장 위로 나간다.
+   한 번 뚫으면 키를 뗄 때까지는 다시 멈추지 않는다. 내려갈 때는 바닥에서 멈춘다 */
+const HOLD = .45, HEAD = .3, up = new THREE.Raycaster(); let pushed = 0, through = false;
+export function climb(v, dt) {
+  const p = hub.cam.position; if (v.y <= 0) { pushed = 0; through = false; } if (!v.y || !within([p.x, p.z], outline)) return v;
+  if (v.y < 0) { const g = groundAt(p.x, p.z); if (g !== null && p.y > g) v.y = Math.max(v.y, Math.min(0, g + HEAD - p.y)); return v; }
+  if (through) return v; up.set(p, new THREE.Vector3(0, 1, 0)); const top = up.intersectObjects(roof.children, false).find(h => h.face && /Shape|Plane/.test(h.object.geometry.type) && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) > .9);
+  if (!top || top.distance - HEAD > v.y) { pushed = 0; return v; }
+  if ((pushed += dt) < HOLD) v.y = Math.max(0, top.distance - HEAD); else { through = true; v.y = top.distance + .05; } return v;
+}
 // 확대/축소용 이동. 벽 앞에서 멈추고, 벽을 뚫고 건물 안팎을 오가지 않는다. 정말 움직인 거리를 돌려준다
 const middle = new THREE.Vector3(0, 1, 0), feeler = new THREE.Raycaster(), GAP = .4;
 function travel(v) {
