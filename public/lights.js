@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GEAR } from './settings.js';
 import { hub, clamp, fmt, CH, inStage, SHOW_SPACE, cue, outOf, outAll, item, light, spotAt, poly, sides } from './core.js';
-import { phone, ucyl, mat, ink, part, lampBody, wipe } from './kit.js';
+import { phone, ucyl, ink, LAMPBLACK, part, lampBody, wipe } from './kit.js';
 import { nrm } from './things.js';
 
 const maps = new Map();
@@ -34,10 +34,10 @@ export function buildLights(keep) {
     if (sh < (m ? mapMax : max)) { sh++; s.castShadow = true; s.map = m; s.shadow.mapSize.setScalar(phone ? 512 : 1024); s.shadow.bias = -.002; s.shadow.normalBias = .03; s.shadow.camera.near = .2; s.shadow.camera.far = 40; } hub.lightsG.add(s, s.target); lamps.push([l, s]); });
   if (!hub.showGuides) return;
   hub.S.rig.forEach(l => { const from = new THREE.Vector3(...spotAt(l)), to = new THREE.Vector3(l.tx, l.ty, l.tz), len = from.distanceTo(to) || .1, dir = to.clone().sub(from).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir), on = lit(l), a = l.angle * Math.PI / 180;
-    // 퍼넬은 네모라서 옆으로 비출 때도 몸통이 기울지 않게 가로축을 수평으로 맞춘다
-    const f = new THREE.Group(), body = l.id === hub.selL ? '#c22b50' : '#2b2b30', flat = Math.hypot(dir.x, dir.z) > .01, X = flat ? new THREE.Vector3(-dir.z, 0, dir.x).normalize() : new THREE.Vector3(1, 0, 0), Y = dir.clone().negate();
-    if (l.type === 'fresnel' || l.type === 'big') q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, X.clone().cross(Y))); f.position.copy(from);
-    lampBody(f, l.type, k => k ? mat('#9a9aa0') : l.type === 'par' || l.type === 'ellip' ? mat(body) : ink(l.id === hub.selL ? '#d03a62' : '#2c2d32'), new THREE.MeshBasicMaterial({ color: on ? l.color : '#2a2c31' }), q, Math.atan2(-X.z, X.x), l.bar === 3).userData.own = true; f.traverse(o => { o.userData.light = l.id; }); hub.lightsG.add(f);
+    // 옆으로 비출 때도 몸통이 기울지 않게 가로축을 수평으로 맞춘다
+    const f = new THREE.Group(), flat = Math.hypot(dir.x, dir.z) > .01, X = flat ? new THREE.Vector3(-dir.z, 0, dir.x).normalize() : new THREE.Vector3(1, 0, 0), Y = dir.clone().negate();
+    q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, X.clone().cross(Y))); f.position.copy(from);
+    lampBody(f, l.type, () => ink(l.id === hub.selL ? '#ff4f80' : LAMPBLACK), new THREE.MeshBasicMaterial({ color: on ? l.color : '#2a2c31' }), q, Math.atan2(-X.z, X.x), l.bar === 3).userData.own = true; f.traverse(o => { o.userData.light = l.id; }); hub.lightsG.add(f);
     if (l.bar === 3) { const st = new THREE.Group(), base = Math.abs(l.x) < hub.G.w / 2 && inStage([l.x, l.z]) ? 0 : -hub.S.stage.rise; part(st, ucyl, '#2b2b30', .035, l.y - base, .035, l.x, (l.y + base) / 2, l.z); part(st, ucyl, '#2b2b30', .5, .03, .5, l.x, base + .015, l.z); st.traverse(o => o.castShadow = false); hub.lightsG.add(st); }
     if (hub.tab !== 'light') return; lightTags.push({ id: l.id, p: from.clone().add(new THREE.Vector3(0, .3, 0)), t: l.ch ? l.ch[0] === 'M' ? l.ch[1] : '소' + l.ch[1] : '?', c: (l.ch ? l.ch[0] === 'M' ? 'main' : 'so' : 'bad') + (l.id === hub.selL ? ' pick' : '') });
     if (on || l.id === hub.selL) { const geo = beam(from, dir, a); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: l.color, transparent: true, opacity: l.id === hub.selL ? clamp(.07 * Math.sqrt((1 - Math.cos(.42)) / (1 - Math.cos(a))), .03, .2) : .008, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.position.copy(from); m.userData.own = true; m.raycast = () => {}; hub.lightsG.add(m); }

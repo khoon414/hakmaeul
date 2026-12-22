@@ -27,11 +27,13 @@ const boxy = k => ({ // 퍼넬: 네모난 통 앞에 테두리를 두르고, 그
 const LAMPS = { fresnel: boxy(1), big: boxy(1.28),
   par: { body: [...barrel(.25, .32), ...[-1, 1].map(s => [ubox, .225, .14, .012, 0, -.12, s * .1375, s * -.35])], lens: [.225, -.065] },
   ellip: { body: barrel(.19, .62), trim: [-1, 1].flatMap(s => [[ubox, .12, .012, .03, s * .133, .12, 0], [ubox, .03, .012, .12, 0, .12, s * .133]]), lens: [.171, -.065] } };
-function fuse(list) { // 조각들을 한 덩어리로 합친다. 어두운 극장에서도 네모난 모양이 보이게 면마다 명암을 색으로 넣어 둔다(위가 가장 밝다)
+function fuse(list) { // 조각들을 한 덩어리로 합친다. 어두운 극장에서도 네모난 모양이 보이게 면마다 명암을 색으로 넣어 둔다(위와 앞이 밝다)
   const pos = [], nor = [], uv = [], idx = [], col = [], v = new THREE.Vector3(), M = new THREE.Matrix4(), N = new THREE.Matrix3(), Q = new THREE.Quaternion();
-  list.forEach(([geo, w, h, d, x, y, z, rx = 0]) => { M.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(new THREE.Euler(rx, 0, 0)), new THREE.Vector3(w, h, d)); N.getNormalMatrix(M); const { position: a, normal: b, uv: c } = geo.attributes, base = pos.length / 3; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(M); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(b, i).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z); col.push(...Array(3).fill(v.z < -.5 ? 1 : v.y < -.5 ? .62 : v.y > .5 ? .5 : v.z > .5 ? .25 : .38)); uv.push(c.getX(i), c.getY(i)); } for (let i = 0; i < geo.index.count; i++) idx.push(base + geo.index.getX(i)); });
+  list.forEach(([geo, w, h, d, x, y, z, rx = 0]) => { M.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(new THREE.Euler(rx, 0, 0)), new THREE.Vector3(w, h, d)); N.getNormalMatrix(M); const { position: a, normal: b, uv: c } = geo.attributes, base = pos.length / 3; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(M); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(b, i).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z); col.push(...Array(3).fill(.24 + .76 * Math.max(0, v.x * .25 - v.y * .4 - v.z * .88))); uv.push(c.getX(i), c.getY(i)); } for (let i = 0; i < geo.index.count; i++) idx.push(base + geo.index.getX(i)); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); KEEP.add(g); return g;
 }
+// 조명기의 검은색: 무광 검은 페인트처럼 윗면과 앞쪽 모서리만 살짝 밝다. 다른 조명을 받아도 회색으로 뜨지 않게 빛의 영향을 받지 않는 재료로 칠한다
+export const LAMPBLACK = '#2b2b2c';
 const inks = new Map(); export const ink = c => { if (!inks.has(c)) inks.set(c, new THREE.MeshBasicMaterial({ color: c, vertexColors: true })); return inks.get(c); };
 // 조명기 하나를 g에 넣는다. tilt는 몸통을 비추는 쪽으로 돌리는 회전, face는 손잡이가 향하는 쪽(좌우 회전), down은 스탠드처럼 손잡이가 아래로 가는 경우
 export function lampBody(g, type, paint, glass, tilt, face = 0, down = false) {

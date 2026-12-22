@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PLAN, BOOTH, SEATS, BARS, WINDOWS, WIN, SPEAKER } from './settings.js';
 import { hub, backFloor, sillY, SIDE, SIDE_ROWS, plan, post, sideOf, slope, DECK, BACK, hall, screens, within, hallLine, fc, floorMap } from './core.js';
-import { phone, ubox, mats, mat, tex, cube, ucyl, urnd, useat, KEEP, wood, part, lampBody, ink, wipe } from './kit.js';
+import { phone, ubox, mats, mat, tex, cube, ucyl, urnd, useat, KEEP, wood, part, lampBody, ink, LAMPBLACK, wipe } from './kit.js';
 import { gagMan, heights } from './things.js';
 
 function planks(c) { const k = document.createElement('canvas'); k.width = 256; k.height = 256; const g = k.getContext('2d'), b = new THREE.Color(c); for (let i = 0; i < 8; i++) { g.fillStyle = '#' + b.clone().multiplyScalar(.9 + ((i * 7) % 5) * .05).getHexString(); g.fillRect(0, i * 32, 256, 32); g.fillStyle = '#00000050'; g.fillRect(0, i * 32, 256, 1.5); g.fillRect((i * 97) % 256, i * 32, 1.5, 32); } const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
@@ -58,13 +58,13 @@ function buildBack(stand, plain, grey) {
   const inner = (p, q, n, lo, hi = top, base = F) => { const g = stand(p, q, ...n), l = len(p, q); g.position.y = base; panel(g, lit('#dcdcb4'), -l / 2, l / 2, lo, hi); box(g, l, .1, .02, 0, lo + .05, .01, '#1c1a1a'); return g; }, frame = (p, n) => room(p, F, Math.atan2(...n));
   { const g = stand([-X, z0 + .15], [X, z0 + .15], 0, 1); hole(g, wall, F, F + top, X); box(g, W + .2, .05, .16, 0, y0 - .06, .04, '#8d8b84'); }
   const nR = [-BACK.b[0], -BACK.b[1]], nL = [BACK.b[0], -BACK.b[1]]; inner(cr, J, nR, drop);
-  // 칸막이벽: 뒤쪽 탁자 자리는 움푹 들어가 있다
-  const nic = 1.8, dent = .22, N1 = add2(J, part45, -nic), N2 = add2(N1, nP, dent), vl2 = add2(vl, part45, dent); inner(J, N1, nP, 0); inner(N1, N2, part45, 0); inner(N2, vl2, nP, 0); { const g = frame(add2(J, part45, -nic / 2), nP); box(g, nic, .35, dent, 0, top - .175, dent / 2, '#d2d2aa'); }
+  // 칸막이벽: 뒤쪽 탁자 자리는 움푹 들어가 있다. 튀어나온 앞쪽 면(N2-vl2)은 뒤쪽 면과 나란하고, 수납장과 음향 장비가 여기에 붙는다
+  const nic = 1.8, dent = .22, N1 = add2(J, part45, -nic), N2 = add2(N1, nP, dent), vl2 = [vl[0] + dent * Math.SQRT2, vl[1]]; inner(J, N1, nP, 0); inner(N1, N2, part45, 0); inner(N2, vl2, nP, 0); { const g = frame(add2(J, part45, -nic / 2), nP); box(g, nic, .35, dent, 0, top - .175, dent / 2, '#d2d2aa'); }
   // 계단: 로컬 x는 문에서 안쪽으로, z는 뒷벽에서 방 쪽으로
   const n5 = Math.max(2, Math.round(-drop / .17)), run = .3, well = 1.1, x0 = .45, xe = x0 + run * (n5 - 1), sr = frame(cr, nR); for (let k = 0; k < n5; k++) { const y = drop * (1 - (k + 1) / n5), x = x0 + run * k; if (k < n5 - 1) box(sr, run, y - drop, well, x + run / 2, (y + drop) / 2, well / 2, '#6b5348'); else box(sr, .03, -drop, well, x, drop / 2, well / 2, '#6b5348'); box(sr, .06, .04, well, x + .02, y + .005, well / 2, '#3f2620'); }
   box(sr, xe, .04, well, xe / 2, drop - .02, well / 2, carpet); box(sr, xe, -drop, .04, xe / 2, drop / 2, well + .02, '#cfcfa8'); box(sr, xe, .05, .06, xe / 2, .005, well + .02, '#3f2620');
-  const deck = (pts, y, c) => { const o = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1])))), lit(c)); o.rotation.x = -Math.PI / 2; o.position.y = y; o.receiveShadow = true; hub.stageG.add(o); }, s1 = R.go(cr, -well, 0), s2 = add2(s1, back, xe), s3 = add2(cr, back, xe); deck([vl, vr, s1, s2, s3, J], F, carpet);
-  { const g = inner(vr, cr, back, drop), k = on(g, R.side); box(g, .9, 2.05, .04, k, drop + 1.03, .02, '#b98a55'); box(g, .28, 1.2, .02, k, drop + 1.15, .045, '#4c3430'); }
+  const deck = (pts, y, c) => { const o = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1])))), lit(c)); o.rotation.x = -Math.PI / 2; o.position.y = y; o.receiveShadow = true; hub.stageG.add(o); }, s1 = R.go(cr, -well, 0), s2 = add2(s1, back, xe), s3 = add2(cr, back, xe); deck([vl, vr, s1, s2, s3, J], F, carpet); deck([vl, vl2, N2, N1], F + top, '#dcdcb4');
+  { const g = inner(vr, cr, back, drop), l = len(vr, cr) / 2 - .47, k = Math.max(-l, Math.min(l, on(g, R.side))); box(g, .9, 2.05, .04, k, drop + 1.03, .02, '#b98a55'); box(g, .28, 1.2, .02, k, drop + 1.15, .045, '#4c3430'); }
   // 가구: 창 앞 책상과 콘솔, 창 왼쪽 구석의 음향 장비, 칸막이벽의 흰 수납장, 뒤쪽 구석의 긴 탁자
   const b = room([0, z0 + .15], F, 0), rk = frame(add2(add2(vl2, part45, .7), nP, .33), part45), cb = frame(add2(vl2, part45, 1.86), nP), tb = frame(add2(J, part45, -.85), nP);
   box(cb, .95, .9, .5, 0, .45, .26, '#e4e2da'); box(cb, 1, .04, .54, 0, .92, .27, '#5e2f22'); [-.05, .05].forEach(x => box(cb, .03, .1, .03, x, .62, .53, '#77716a')); box(cb, .015, .84, .01, 0, .45, .515, '#aaa79c');
@@ -75,7 +75,7 @@ function buildBack(stand, plain, grey) {
   box(tb, 1.4, .04, .55, 0, .76, .3, '#24211f'); [-1, 1].forEach(z => [-1, 1].forEach(x => box(tb, .04, .74, .04, x * .66, .37, .3 + z * .24, '#1a1a1c')));
   box(b, 1.2, .05, .8, .25, .74, .46, '#c79a68'); [-.55, .55].forEach(x => box(b, .04, .72, .7, .25 + x, .36, .46, '#26262a'));
   { const c = new THREE.Group(); c.position.set(.4, .83, .42); c.rotation.x = .16; b.add(c); box(c, .66, .07, .46, 0, 0, 0, '#9ea4a8'); box(c, .58, .02, .4, 0, .035, 0, '#24262b'); for (let k = 0; k < 10; k++) { const x = -.22 + k * .049; box(c, .008, .006, .15, x, .047, .09, '#0c0c0e'); box(c, .022, .025, .03, x, .055, .05 + (k * 7 % 5) * .02, '#d9dadc'); } for (let k = 0; k < 9; k++) box(c, .025, .015, .025, -.02 + (k % 3) * .06, .05, -.14 + Math.floor(k / 3) * .045, k < 3 ? '#e0b53a' : '#b9bcc0'); part(c, ucyl, lit('#c4242c'), .06, .05, .06, -.2, .06, -.12); }
-  part(b, urnd, lit('#4a2226'), .44, .05, .42, .25, .44, 1.2); part(b, urnd, lit('#4a2226'), .42, .42, .04, .25, .72, 1.42, .12); [-1, 1].forEach(x => [-1, 1].forEach(z => box(b, .025, .43, .025, .25 + x * .19, .215, 1.2 + z * .17, '#8b8f94')));
+  part(b, urnd, lit('#4a2226'), .44, .05, .42, .4, .44, 1.2); part(b, urnd, lit('#4a2226'), .42, .42, .04, .4, .72, 1.42, .12); [-1, 1].forEach(x => [-1, 1].forEach(z => box(b, .025, .43, .025, .4 + x * .19, .215, 1.2 + z * .17, '#8b8f94')));
   box(b, .66, .92, .7, 1.4, .46, .45, '#1b1c20'); [-1, 1].forEach(x => box(b, .02, .92, .02, 1.4 + x * .33, .46, .8, '#a9adb1')); box(b, .68, .02, .02, 1.4, .92, .8, '#a9adb1');
   unlit = false;
   // 창고: 칸막이벽 너머. 안에 무엇이 있는지는 몰라서 비워 둔다
@@ -108,7 +108,7 @@ function buildBack(stand, plain, grey) {
   // 조명창고: 쪽문 뒤 작은 방. 로컬 x는 벽을 따라 안쪽(P)으로, z는 방 안으로. 조명 대수는 보기용이고 실제 보유 대수가 아니다
   const wallL = len(R.P, R.Q), mid = R.go(R.P, wallL / 2, .14), s = room(mid, Y0, Math.atan2(...R.d)), sw = Math.min(2.4, wallL - .06), sd = STORE, st = Math.min(h - Y0, 2.6), cream = lit('#e0dcbc'), toW = (x, z) => { const v = new THREE.Vector3(x, 0, z).applyEuler(s.rotation).add(s.position); return [v.x, v.z]; }, sideW = (p, q, nx, nz) => { const v = new THREE.Vector3(nx, 0, nz).applyEuler(s.rotation), l = Math.hypot(q[0] - p[0], q[1] - p[1]), g = stand(toW(...p), toW(...q), v.x, v.z); g.position.y = Y0; panel(g, cream, -l / 2, l / 2, 0, st); };
   sideW([-sw / 2, 0], [-sw / 2, sd], 1, 0); sideW([sw / 2, 0], [sw / 2, sd], -1, 0); sideW([-sw / 2, sd], [sw / 2, sd], 0, -1); sideW([-sw / 2, 0], [sw / 2, 0], 0, 1); box(s, sw, .04, sd, 0, -.005, sd / 2, '#7d6a60');
-  const beam = '#c89a63', kit = (x, y, z, type, rx = 0) => { if (Math.abs(x) > sw / 2 - .2) return; const g = new THREE.Group(), stand = type === 'ellip' || type === 'par'; g.position.set(x, y + (type === 'par' ? .2 : stand ? .075 : .02), z); s.add(g); lampBody(g, type, k => stand ? lit(k ? '#8b8f94' : '#232327') : ink('#2c2d32'), lit('#8fa3ad'), new THREE.Quaternion().setFromEuler(new THREE.Euler(stand ? 0 : Math.PI / 2 + rx, 0, 0))); }; // 걸어 둔 것은 문 쪽을 보고, 바닥의 것은 렌즈를 아래로 세워 둔다
+  const beam = '#c89a63', kit = (x, y, z, type, rx = 0) => { if (Math.abs(x) > sw / 2 - .2) return; const g = new THREE.Group(), stand = type === 'ellip' || type === 'par'; g.position.set(x, y + (type === 'par' ? .2 : stand ? .075 : .02), z); s.add(g); lampBody(g, type, () => ink(LAMPBLACK), lit('#8fa3ad'), new THREE.Quaternion().setFromEuler(new THREE.Euler(stand ? 0 : Math.PI / 2 + rx, 0, 0))); }; // 걸어 둔 것은 문 쪽을 보고, 바닥의 것은 렌즈를 아래로 세워 둔다
   [.25, 1.05].forEach((x, k) => [1.15, sd - .06].forEach(z => box(s, .06, 2.2, .06, k ? sw / 2 - .08 : -sw / 2 + .08, 1.1, z, beam))); [1.15, sd - .06].forEach(z => { box(s, sw - .1, .06, .05, 0, 2.05, z, beam); box(s, sw - .1, .06, .05, 0, 1.2, z, beam); });
   [-.85, -.42, .02, .46, .88].forEach((x, k) => kit(x, 1.68, 1.15, 'fresnel', -.3 - (k % 2) * .15)); [-.6, .05, .7].forEach((x, k) => kit(x, .84, 1.15, k === 1 ? 'big' : 'fresnel', -.2)); [-.85, -.5, -.15, .2, .55].forEach((x, k) => kit(x, 0, 1.55 + (k % 2) * .16, k % 2 ? 'par' : 'ellip'));
   if (sw > 2.2) { box(s, .5, .36, .36, -.85, .18, .3, '#b88f62'); ['#7a3fa0', '#2f8f55', '#d9a03a', '#c43a3a'].forEach((c, k) => box(s, .36, .3, .012, -.85, .3, .2 + k * .06, c, .12)); }
