@@ -47,7 +47,7 @@ function act(a, v) {
   else if (a === 'form') return lineUp(v);
   else if (a === 'castClear') { hub.S.items = hub.S.items.filter(q => q.kind !== 'person'); hub.sel = null; }
   else if (a === 'wear' && i) { [, i.color, i.pants] = WEAR[v]; }
-  else if (a === 'sub') { hub.sub = v; if (v !== 'rig') hub.selL = null; $('panel').scrollTop = 0; }
+  else if (a === 'sub') { hub.sub = v; $('panel').scrollTop = 0; } // 고른 조명과 보던 시점은 그대로 둔다. 장면과 디머를 오가며 그 자리에서 확인할 수 있게
   else if (a === 'adding' || a === 'editing') { if (a === 'adding') hub.adding = !!v; else hub.editing = !!v; return renderPanel(); }
   else if (a === 'lampStep') { const l = lampOrder(), k = l.findIndex(q => q.id === hub.selL); hub.selL = l[(k + +v + l.length) % l.length]?.id || null; a = 'light'; }
   else if (a === 'sceneMove') { const k = hub.S.scenes.indexOf(c), to = k + +v; if (!hub.S.scenes[to]) return; hub.S.scenes.splice(k, 1); hub.S.scenes.splice(to, 0, c); }
@@ -82,7 +82,7 @@ function act(a, v) {
   else if (a === 'planDel') { board.ask = board.list[v]?.i || ''; return renderShared(); }
   else if (a === 'planKeep') { board.ask = ''; return renderShared(); }
   else if (a === 'planDrop') return dropPlan(board.list[v]);
-  commit(); rebuild(what); if (a === 'dim') $('sw-' + v)?.focus({ preventScroll: true }); if (['light', 'lightAdd', 'lightCopy', 'lightDel', 'rigBasic'].includes(a) || a === 'sub' && ['light', 'lamp'].includes(hub.camName)) showLight();
+  commit(); rebuild(what); if (a === 'dim') $('sw-' + v)?.focus({ preventScroll: true }); if (['light', 'lightAdd', 'lightCopy', 'lightDel', 'rigBasic'].includes(a)) showLight();
 }
 let picFor = '';
 $('pic').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f);
@@ -110,7 +110,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && hub.pop) { hub.pop 
 /* 브라우저의 뒤로, 앞으로 가기는 오른쪽 메뉴에서 열었던 화면 사이를 오간다. 맨 앞의 '문턱'(edge)까지 돌아오면 나갈지 물어본다.
    Claude 안의 페이지는 바깥 창의 기록을 건드리지 않도록 쓰지 않는다 */
 const SITE = !window.claude; let armed = false, going = false, leaving = false;
-const here = () => hub.tab === 'light' ? { tab: hub.tab, sub: hub.sub, selL: hub.sub === 'rig' ? hub.selL : null } : hub.tab === 'place' ? { tab: hub.tab, shelf: hub.shelf, sel: hub.sel } : { tab: hub.tab }, face = v => [v.tab, v.sub, v.shelf && !v.sel ? v.shelf : '', !!v.sel, !!v.selL].join();
+const here = () => hub.tab === 'light' ? { tab: hub.tab, sub: hub.sub, selL: hub.selL } : hub.tab === 'place' ? { tab: hub.tab, shelf: hub.shelf, sel: hub.sel } : { tab: hub.tab }, face = v => [v.tab, v.sub, v.shelf && !v.sel ? v.shelf : '', !!v.sel, !!v.selL].join();
 const dirty = () => past.length + future.length > 0 || !!notes.text.trim();
 function trail() { if (!SITE || !armed || going || !hub.cam) return; const v = here(), old = history.state?.hm; if (old && old !== 'edge' && face(old) === face(v)) history.replaceState({ hm: v }, ''); else if (!old || face(old) !== face(v)) { leaving = false; history.pushState({ hm: v }, ''); } }
 // 브라우저는 사람이 누르기 전에 만든 기록을 건너뛰므로, 처음 누를 때 문턱을 만든다

@@ -20,8 +20,8 @@ const BRIGHT = .075, power = (l, v) => { const g = GEAR[l.type], c = a => 1 - Ma
 // 번호 상자: 맞춰 둔 밝기가 셀수록 흰색에 가깝다. 숫자는 어두운 상자에서 흰색, 밝은 상자에서 진한 색이라 늘 읽힌다
 const boxOf = v => { const k = glowOf(v), m = (a, b) => Math.round(a + (b - a) * k); return { bg: `rgb(${m(38, 255)},${m(28, 255)},${m(33, 255)})`, ink: k > .37 ? '#2a0610' : '#fff' }; };
 export let lamps = [], lightTags = [];
-// 조명 모드에서 조명을 하나 고르면 그 조명만 밝게, 나머지와 작업등은 어둡게 보여 준다. 저장된 장면의 밝기는 바꾸지 않는다
-hub.solo = true; const alone = () => hub.solo && hub.tab === 'light' && !!light(), workNow = () => (alone() ? Math.min(hub.shown.work, 5) : hub.shown.work) / 100 * 3;
+// 조명 탭에서 조명을 하나 고르면 그 조명만 밝게, 나머지와 작업등은 어둡게 보여 준다. 저장된 장면의 밝기는 바꾸지 않는다
+hub.solo = true; const picked = () => hub.tab === 'light' && hub.sub === 'rig' && light(), alone = () => hub.solo && !!picked(), workNow = () => (alone() ? Math.min(hub.shown.work, 5) : hub.shown.work) / 100 * 3;
 export const level = l => { const v = l.ch ? hub.shown.lv[l.ch] || 0 : 0; return !alone() ? v : l.id === hub.selL ? v || cue().lv[l.ch] || 80 : v * .12; };
 let air = []; // 디머가 바뀌면 함께 밝기를 바꿀 렌즈 번짐
 const glow = l => Math.sqrt(clamp(level(l), 0, 100) / 100);
@@ -32,7 +32,7 @@ export function buildLights(keep) {
   live.forEach((l, k) => { const r = edge(l), s = spot(k), m = shutter(l); s.color.set(l.color); s.intensity = power(l, level(l)) * r.k; s.angle = r.a; s.penumbra = r.soft; s.position.set(...spotAt(l)); s.target.position.set(l.tx, l.ty, l.tz);
     if (sh < (m ? mapMax : max) && left >= (m ? 2 : 1)) { sh++; left -= m ? 2 : 1; cast(s, l, m); } hub.lightsG.add(s, s.target); lamps.push([l, s, r.k]); });
   // 렌즈 번짐: 켜진 조명에, 휴대폰에서는 가장 센 몇 개에만. 빛줄기는 뿌옇고 느려서 그리지 않고, 조명 모드에서 고른 조명 하나만 어디를 비추는지 알 수 있게 옅게 보여 준다
-  const me = hub.tab === 'light' && hub.showGuides && light(), flares = new THREE.Group(), line = l => { const from = new THREE.Vector3(...spotAt(l)); return [from, new THREE.Vector3(l.tx, l.ty, l.tz).sub(from).normalize()]; };
+  const me = hub.showGuides && picked(), flares = new THREE.Group(), line = l => { const from = new THREE.Vector3(...spotAt(l)); return [from, new THREE.Vector3(l.tx, l.ty, l.tz).sub(from).normalize()]; };
   if (me) { const ray = airMesh(0, me, ...line(me), me.angle * Math.PI / 180); ray.o.userData.air = true; ray.set(.6); hub.lightsG.add(ray.o); }
   if (hub.fx && !hub.lite && hub.showGuides) live.slice().sort((a, b) => power(b, lit(b)) - power(a, lit(a))).slice(0, phone ? HAZE.phone : 16).forEach((l, k) => { const f = flareMesh(k, l, ...line(l)); flares.add(f.o); air.push(() => f.set(glow(l))); });
   hub.lightsG.add(flares); air.forEach(f => f());
@@ -44,7 +44,7 @@ export function buildLights(keep) {
     lampBody(f, l.type, () => ink(l.id === hub.selL ? '#ff4f80' : LAMPBLACK), new THREE.MeshBasicMaterial({ color: on ? l.color : '#2a2c31' }), q, Math.atan2(-X.z, X.x), l.bar === 3).userData.own = true; f.traverse(o => { o.userData.light = l.id; }); hub.lightsG.add(f);
     if (l.bar === 3) { const st = new THREE.Group(), base = Math.abs(l.x) < hub.G.w / 2 && inStage([l.x, l.z]) ? 0 : -hub.S.stage.rise; part(st, ucyl, '#2b2b30', .035, l.y - base, .035, l.x, (l.y + base) / 2, l.z); part(st, ucyl, '#2b2b30', .5, .03, .5, l.x, base + .015, l.z); st.traverse(o => o.castShadow = false); hub.lightsG.add(st); }
     if (hub.tab !== 'light') return; lightTags.push({ id: l.id, p: from.clone().add(new THREE.Vector3(0, .3, 0)), t: l.ch ? l.ch[0] === 'M' ? l.ch[1] : '소' + l.ch[1] : '?', ...boxOf(l.ch ? outOf(c, l.ch) : 0), c: 'main' + (l.id === hub.selL ? ' pick' : '') });
-    if (l.id === hub.selL) { const g = new THREE.Group(), o = new THREE.Mesh(new THREE.RingGeometry(.16, .24, 32), new THREE.MeshBasicMaterial({ color: '#ff4d7a', depthTest: false, transparent: true })), d = new THREE.Mesh(new THREE.CircleGeometry(.4, 20), new THREE.MeshBasicMaterial({ color: '#ff4d7a', depthTest: false, transparent: true, opacity: .25 })); { const c = firstHit(from, dir); if (c && !inStage([l.tx, l.tz]) && c.up) g.position.copy(c.p).setY(c.p.y + .02); else g.position.set(l.tx, .02, l.tz); } [o, d].forEach(m => { m.rotation.x = -Math.PI / 2; m.renderOrder = 6; m.userData = { own: true, aim: l.id }; g.add(m); }); hub.lightsG.add(g); } });
+    if (l === picked()) { const g = new THREE.Group(), o = new THREE.Mesh(new THREE.RingGeometry(.16, .24, 32), new THREE.MeshBasicMaterial({ color: '#ff4d7a', depthTest: false, transparent: true })), d = new THREE.Mesh(new THREE.CircleGeometry(.4, 20), new THREE.MeshBasicMaterial({ color: '#ff4d7a', depthTest: false, transparent: true, opacity: .25 })); { const c = firstHit(from, dir); if (c && !inStage([l.tx, l.tz]) && c.up) g.position.copy(c.p).setY(c.p.y + .02); else g.position.set(l.tx, .02, l.tz); } [o, d].forEach(m => { m.rotation.x = -Math.PI / 2; m.renderOrder = 6; m.userData = { own: true, aim: l.id }; g.add(m); }); hub.lightsG.add(g); } });
 }
 export function goScene(id) { // 다음 장면으로 넘어가는 모습을 정한 시간만큼 보여 준다
   const from = JSON.parse(JSON.stringify(hub.shown)); hub.S.scene = id; const c = outAll(cue()), T = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : cue().fade * 1000; hub.shown = from; buildLights(true); const t0 = performance.now(), me = hub.fading = Math.random() + 1;
