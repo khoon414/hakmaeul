@@ -7,7 +7,7 @@ import { draw } from './view.js';
 import { buildItems } from './things.js';
 import { num, colr, btn, sizeFields, poseButtons, sexButtons, sign, named, turnButtons, renderPop, folder, sizePanel } from './ui.js';
 import { things, wearDots, castPanel } from './cast.js';
-import { rigPanel, lampPanel, dimPanel, cuePanel } from './lamppanel.js';
+import { rigPanel, lampPanel, lampWho, dimPanel, cuePanel } from './lamppanel.js';
 
 // 물건 메뉴: 종류별로 묶고, 그림은 icons.webp 한 장에 차례대로 들어 있다
 const ICONS = ['person:m', 'person:f', 'wall', 'doorwall', 'windowwall', 'table', 'chair', 'stool', 'sofa', 'bed', 'shelf', 'bench', 'platform', 'stairs', 'box', 'tree', 'lamp', 'cube', 'cuboid', 'cylinder', 'ball'];
@@ -19,8 +19,12 @@ hub.naming = '';
 const whoIs = i => iconOf(i) + (hub.naming === i.id ? `<div class="rename"><label>이름<input type="text" id="who-name" maxlength="40" autocomplete="off" value="${esc(i.name)}"></label>${i.kind === 'person' ? `<label>키 (cm)<input type="number" inputmode="numeric" id="who-cm" min="100" max="220" step="1" value="${Math.round(i.h * 100)}"></label>` : ''}</div>`
   : `<div><h2>${esc(i.name)}</h2><p>${i.kind === 'person' ? `키 ${Math.round(i.h * 100)}cm` : SOLID[i.kind] ? `${SOLID[i.kind]} ${fmt(i.w)}` : i.kind === 'cylinder' ? `지름 ${fmt(i.w)}, 높이 ${fmt(i.h)}` : `${fmt(i.w)} × ${fmt(i.d)} × ${fmt(i.h)}`}</p></div>${btn(sign('pen'), 'rename', '', named(i.kind === 'person' ? '이름과 키 고치기' : '이름 고치기'))}`);
 export function rename(id) { hub.naming = id; renderPanel(); $('who-name')?.focus(); $('who-name')?.select(); }
+// 조명 이름. own에는 고치기 전의 원래 이름을 남겨 두고, 칸을 비우면 그 이름으로 돌아간다
+function saveLamp(l, keep) { const e = $('who-name'); hub.naming = ''; if (!e) return; const own = l.own || l.name, name = e.value.trim() || own;
+  if (keep && name !== l.name) { l.name = name; if (name === own) delete l.own; else l.own = own; commit(); buildLights(); draw(true); }
+  if (light() === l && e.isConnected) document.querySelector('#panel .who').innerHTML = lampWho(l); }
 // 적은 이름과 키를 넣고 이름표만 다시 그린다. 메뉴 전체를 다시 그리면 바깥에서 누르던 버튼이 사라져 눌리지 않는다
-export function saveName(keep = true) { const i = hub.S.items.find(q => q.id === hub.naming), e = $('who-name'), c = $('who-cm'); hub.naming = ''; if (!e || !i) return;
+export function saveName(keep = true) { const l = hub.S.rig.find(q => q.id === hub.naming); if (l) return saveLamp(l, keep); const i = hub.S.items.find(q => q.id === hub.naming), e = $('who-name'), c = $('who-cm'); hub.naming = ''; if (!e || !i) return;
   if (keep) { const name = e.value.trim() || KINDS[i.kind][0], cm = c && c.value !== '' && Number.isFinite(+c.value) ? clamp(Math.round(+c.value), 100, 220) : 0, tall = !!cm && cm !== Math.round(i.h * 100); if (name !== i.name || tall) { i.name = name; if (tall) setTall(i, cm); commit(); buildItems(); buildLights(); buildGuides(); draw(true); } }
   if (item() === i && e.isConnected) document.querySelector('#panel .who').innerHTML = whoIs(i); renderPop(); }
 const PANELS = {
