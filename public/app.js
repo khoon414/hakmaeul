@@ -97,7 +97,7 @@ function clean(o) { // 저장본이나 붙여넣은 코드는 여기서 걸러�
 }
 // 남는 공간, 지나갈 수 있는 바닥, 좁거나 겹친 곳 표시. true로 바꾸면 모두 다시 보인다
 const SHOW_SPACE = false;
-let S, sel = null, selL = null, tab = 'place', imgs = {}, showFloor = true, showGuides = true, quality = 'auto';
+let S, sel = null, selL = null, tab = 'place', imgs = {}, showFloor = true, showGuides = true, gagOn = true, quality = 'auto';
 const MAXITEMS = 120, KEY = 'hakmaeul-sogeukjang', store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
 const cue = () => S.scenes.find(c => c.id === S.scene) || S.scenes[0], item = () => S.items.find(i => i.id === sel), light = () => S.rig.find(l => l.id === selL);
 let sub = 'rig', shown = null, fading = 0; // shown: 지금 화면에 켜져 있는 밝기(장면이 바뀌는 동안에는 두 장면의 사이 값)
@@ -300,7 +300,7 @@ function buildBack(stand, plain, grey) {
   const curve = k => { const s = new THREE.Shape(), x = 1.5 + k * .3, z = 1.9 + k * .3, r = 1.6 + k * .3; const l = -1.95 - k * .3, m = 1.3 + k * .3; s.moveTo(l, 0); s.lineTo(x, 0); s.lineTo(x, z - r); s.absarc(x - r, z - r, r, 0, Math.PI / 2, false); s.lineTo(l + m, z); s.absarc(l + m, z - m, m, Math.PI / 2, Math.PI, false); s.closePath(); return s; }, lay = (geo, c, y) => { const m = new THREE.Mesh(geo, lit(c)); m.rotation.x = Math.PI / 2; m.position.y = y; m.receiveShadow = true; o.add(m); };
   for (let k = 0; k < steps; k++) { const y = -UP * k, ex = d => ({ depth: d, bevelEnabled: false, curveSegments: 20 }); lay(new THREE.ExtrudeGeometry(curve(k), ex(UP)), k % 2 ? '#93725b' : rug, y - .045); lay(new THREE.ExtrudeGeometry(curve(k + .06), ex(.045)), edge, y); lay(new THREE.ShapeGeometry(curve(k - .24), 20), rug, y + .004); }
   box(o, L1, .04, 5.4, 2.8 - L1 / 2, -UP * steps - .02, 2.7, '#8f8570');
-  if (S.stage.fun) { // 웃음 포인트: 계단에 드러누운 사람. 이 계단에 닿도록 자세를 미리 풀어 둔 모양이고 얼굴은 누구도 닮지 않았다
+  if (gagOn) { // 웃음 포인트: 계단에 드러누운 사람. 이 계단에 닿도록 자세를 미리 풀어 둔 모양이고 얼굴은 누구도 닮지 않았다
     const p = gagMan(); if (p) o.add(p); }
   // 메인 문 반대쪽 바깥 벽. 사진이 없어서 모두 예상이다: 안쪽 벽을 따라 돌고, 마감은 메인 문 쪽과 같게, 안쪽에 문이 있는 두 곳에만 문을 둔다
   { const q = sideOf(-1), t = .16, along = (p, r) => { const l = len(p, r); return [(r[0] - p[0]) / l, (r[1] - p[1]) / l]; }, meet = (p, u, r, v) => { const D = u[0] * v[1] - u[1] * v[0], k = ((r[0] - p[0]) * v[1] - (r[1] - p[1]) * v[0]) / D; return add2(p, u, k); }, W0 = q.go(q.B, post());
@@ -683,6 +683,7 @@ const PANELS = {
     <div class="row">${btn('내 배치 코드 복사', 'export', '', 'class="main"')}</div><label for="code">받은 코드로 열기</label><div class="put"><input id="code" autocomplete="off" spellcheck="false" placeholder="HM1-…">${btn('열기', 'import')}</div><p class="note">코드를 채팅으로 보내면 받은 사람이 여기에 붙여넣어 열 수 있어요. 직접 올린 그림은 함께 가지 않아요.</p>
     <h2>화면 속도</h2><div class="pair">${[['auto', '자동'], ['lite', '가볍게'], ['high', '선명하게']].map(([k, t]) => btn(t, 'quality', k, `aria-pressed="${quality === k}"`)).join('')}</div><p class="note">느리면 ‘가볍게’를 고르세요. 그림자를 끄고 해상도를 낮춰요.</p>
     ${SHOW_SPACE ? `<label class="chk"><input type="checkbox" id="c-floor" data-c="floor" ${showFloor ? 'checked' : ''}>바닥에 지나갈 수 있는 곳 표시</label>` : ''}
+    <h2>보이는 것</h2><label class="chk"><input type="checkbox" id="c-gag" data-c="gag" ${gagOn ? 'checked' : ''}>메인 문 밖에 누워 있는 사람</label>
     <h2>극장 치수</h2>${folder(sizes ? '치수 숫자 접기' : '치수를 숫자로 고치기', 'sizes', sizes)}${sizes ? sizePanel() : ''}
     <h2>처음으로</h2><div class="row">${btn('무대 비우기', 'clear')}${btn('초기화하기', 'reset')}</div><p class="note">무대 비우기는 물건과 배우만 치워요. 초기화하기는 조명, 색, 치수까지 모두 처음 상태로 돌려요. 둘 다 ‘되돌리기’로 돌아올 수 있어요.</p><p class="note">배우 모델: MakeHuman(CC0, 누구나 자유롭게 쓸 수 있는 모델)을 고쳐서 썼어요.</p>`; } };
 const swatch = l => { const own = GELS.some(g => g[1] === l.color); return `<div class="gels">${GELS.map(([t, c]) => `<button data-a="gel" data-v="${c}" aria-label="${t}" title="${t}" aria-pressed="${l.color === c}" style="--c:${c}"></button>`).join('')}<label class="any${own ? '' : ' on'}" title="다른 색" style="--c:${own ? 'conic-gradient(#ff5a4a,#ffd84a,#4fd06a,#4aa8ff,#a45cff,#ff5a4a)' : l.color}"><input type="color" id="light-color" data-p="light.color" value="${l.color}" aria-label="다른 색 고르기"></label></div>`; };
@@ -810,7 +811,7 @@ async function dropPlan(p) { if (!p || p.by !== board.me || board.busy) return; 
 function ask(title, text, yes, no) { return new Promise(done => { const d = $('ask'); if (d.open) d.close(); d.innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><button value="" autofocus>${no}</button><button value="yes" class="main">${yes}</button></div>`; d.returnValue = ''; d.onclick = e => { const b = e.target.closest('button'); if (b) d.close(b.value); else if (e.target === d) d.close(''); }; d.onclose = () => done(d.returnValue === 'yes'); held.clear(); d.showModal(); }); }
 async function resetAll() {
   if (!await ask('모두 처음 상태로 돌릴까요?', '놓은 물건과 배우, 조명과 디머, 장면, 벽과 바닥 색, 극장 치수가 모두 처음 값으로 돌아가요. 의견과 함께 쓰는 배치 목록은 지워지지 않아요.', '초기화하기', '그만두기')) return;
-  S = first(); sel = selL = null; pop = solo = false; follow = showGuides = true; commit(); rebuild(); look('free'); toast('처음 상태로 돌렸어요. ‘되돌리기’를 누르면 전으로 돌아가요.');
+  S = first(); sel = selL = null; pop = solo = false; follow = showGuides = gagOn = true; store.set(KEY + '-gag', true); commit(); rebuild(); look('free'); toast('처음 상태로 돌렸어요. ‘되돌리기’를 누르면 전으로 돌아가요.');
 }
 function setCast(n) { const t = team()[0]?.team; cast.n = clamp(n, 1, t ? most(t) : MAXCAST); if (t) lineUp(t, false, true); else renderPanel(); }
 function act(a, v) {
@@ -883,7 +884,7 @@ function setField(e, done) { const p = e.dataset.p; if (!p) return; const [o, k]
   buildLights(); buildGuides(); gapInfo(); if ($('meter')) { $('meter').innerHTML = meter(cue()); $('watts').innerHTML = watts(cue()); } draw(true); if (done) { commit(); if (e.tagName === 'SELECT' || k === 'color' && o === 'light' || o === 'stage' && e.type === 'color') renderPanel(); if (o === 'light' && (k === 'bar' || k === 'type')) showLight(); if (o === 'stage' && e.type === 'number' && k !== 'pass') { look(CAMS[camName] ? camName : 'free'); renderPanel(); } if (e.type === 'text') renderPanel(); } }
 $('panel').addEventListener('input', e => { if (e.target.id === 'cast-range') $('cast-n').textContent = e.target.value; else if (!e.target.closest('.pct')) setField(e.target, false); });
 $('panel').addEventListener('focusin', e => { if (e.target.closest('.pct')) e.target.select(); }); $('panel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.pct')) e.target.blur(); });
-$('panel').addEventListener('change', e => { if (e.target.id === 'cast-range') return setCast(+e.target.value); const c = e.target.dataset.c, v = e.target.checked; if (!c) return setField(e.target, true); if (c === 'measured') { S.stage.temp = !v; commit(); renderPanel(); } else if (c === 'floor') { showFloor = v; draw(); } else if (c === 'follow') { follow = v; showLight(); } else if (c === 'solo') { solo = v; buildLights(); renderPanel(); draw(true); } else if (c === 'guides') { showGuides = v; buildLights(); draw(true); } });
+$('panel').addEventListener('change', e => { if (e.target.id === 'cast-range') return setCast(+e.target.value); const c = e.target.dataset.c, v = e.target.checked; if (!c) return setField(e.target, true); if (c === 'measured') { S.stage.temp = !v; commit(); renderPanel(); } else if (c === 'floor') { showFloor = v; draw(); } else if (c === 'gag') { gagOn = v; store.set(KEY + '-gag', v); buildStage(); draw(true); } else if (c === 'follow') { follow = v; showLight(); } else if (c === 'solo') { solo = v; buildLights(); renderPanel(); draw(true); } else if (c === 'guides') { showGuides = v; buildLights(); draw(true); } });
 $('panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a, b.dataset.v); });
 $('pop').addEventListener('input', e => setField(e.target, false));
 $('pop').addEventListener('change', e => setField(e.target, true));
@@ -940,7 +941,7 @@ addEventListener('keydown', e => { const typing = /INPUT|TEXTAREA|SELECT/.test(e
 
 function start(d) {
   imgs = store.get(KEY + '-img') || {}; for (const k in imgs) if (!/^data:image\/jpeg;base64,/.test(imgs[k])) delete imgs[k];
-  Object.assign(imgs, d?.imgs); G = plan(PLAN); S = clean(d?.S) || fresh(clean(store.get(KEY))) || first(); quality = store.get(KEY + '-q') || 'auto'; if (d?.tab && d.tab !== 'light') tab = d.tab; G = plan(S.stage); last = JSON.stringify(S); hist();
+  Object.assign(imgs, d?.imgs); G = plan(PLAN); S = clean(d?.S) || fresh(clean(store.get(KEY))) || first(); quality = store.get(KEY + '-q') || 'auto'; gagOn = store.get(KEY + '-gag') !== false; if (d?.tab && d.tab !== 'light') tab = d.tab; G = plan(S.stage); last = JSON.stringify(S); hist();
   try { init3d(); } catch (e) { console.error(e); $('loading').textContent = '이 브라우저에서는 3D를 켤 수 없어요. 크롬이나 엣지 최신 버전으로 열거나, 설정에서 하드웨어 가속을 켜 주세요.'; $('panel').textContent = ''; return; }
   dressMode();
   size(); rebuild(); setQuality(); look('free');
