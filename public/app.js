@@ -6,7 +6,7 @@ import './kit.js';
 import { groundAt, buildItems } from './things.js';
 import { buildStage, paintFloor } from './theater.js';
 import { lamps, level, beam, buildLights, goScene, buildGuides } from './lights.js';
-import { rebuild, draw, setQuality, size, CAMS, gliding, halt, showLight, lightMode, dressMode, look, snap, shotAct, shift, init3d } from './view.js';
+import { rebuild, draw, setQuality, size, CAMS, gliding, halt, showLight, unlamp, lightMode, dressMode, look, snap, shotAct, shift, init3d } from './view.js';
 import { fill, renderPop } from './ui.js';
 import { cast, team, dress, most, lineUp } from './cast.js';
 import { opened, lampOrder, meter, watts, sheet, allText, allSwitch, forget } from './lamppanel.js';
@@ -79,7 +79,7 @@ function act(a, v) {
   else if (a === 'planDel') { board.ask = board.list[v]?.i || ''; return renderShared(); }
   else if (a === 'planKeep') { board.ask = ''; return renderShared(); }
   else if (a === 'planDrop') return dropPlan(board.list[v]);
-  commit(); rebuild(what); if (['light', 'lightAdd', 'lightCopy', 'lightDel', 'rigBasic'].includes(a) || a === 'sub' && hub.camName === 'light') showLight();
+  commit(); rebuild(what); if (['light', 'lightAdd', 'lightCopy', 'lightDel', 'rigBasic'].includes(a) || a === 'sub' && ['light', 'lamp'].includes(hub.camName)) showLight();
 }
 let picFor = '';
 $('pic').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f);
@@ -136,7 +136,7 @@ $('cams').addEventListener('click', e => { const b = e.target.closest('[data-cam
 $('mode').onclick = () => lightMode(true); $('leave').onclick = () => lightMode(false); $('seg').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && b.dataset.v !== hub.sub) act('sub', b.dataset.v); });
 $('panel').addEventListener('toggle', e => { const d = e.target.dataset?.d; if (d) e.target.open ? opened.add(d) : opened.delete(d); }, true);
 $('snap').onclick = snap; $('shot').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) shotAct(b.dataset.a); }); $('shot').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') shotAct('shotClose'); });
-$('undo').onclick = () => travel(past, future); $('redo').onclick = () => travel(future, past);
+$('unlamp').onclick = unlamp; $('undo').onclick = () => travel(past, future); $('redo').onclick = () => travel(future, past);
 /* WASD로 걷듯이 움직이기. e.code는 키의 자리라서 한글 입력 상태(ㅈㅁㄴㅇ)에서도 같다 */
 const WALK = { KeyW: [0, 0, 1], KeyS: [0, 0, -1], KeyA: [-1, 0, 0], KeyD: [1, 0, 0], KeyE: [0, 1, 0], KeyQ: [0, -1, 0] }, held = new Set(); let walking = false, fast = false;
 const isTyping = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox';

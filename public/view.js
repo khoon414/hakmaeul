@@ -24,15 +24,16 @@ function frame(t) { // 바뀐 것이 있을 때만 그린다: 가만히 두면 �
   prev = t;
 }
 export function setQuality() { if (hub.quality !== 'auto') hub.lite = hub.quality === 'lite'; hub.renderer.setPixelRatio(hub.lite ? Math.min(1, devicePixelRatio) : Math.min(devicePixelRatio, phone ? 1.5 : 2)); size(); buildLights(); draw(true); }
-function placeTags() { hub.placePop(); const L = $('labels'), v = new THREE.Vector3(), W = view.clientWidth, H = view.clientHeight, all = [...tags, ...lightTags]; while (L.children.length < all.length) L.append(document.createElement('span')); [...L.children].forEach((e, k) => { const g = all[k]; if (!g) return e.remove(); v.copy(g.p).project(hub.cam); e.hidden = v.z > 1; e.textContent = g.t; e.className = g.c || (g.ok ? '' : 'bad'); e.style.transform = `translate(${(v.x + 1) * W / 2}px,${(1 - v.y) * H / 2}px) translate(-50%,-50%)`; }); }
+function placeTags() { hub.placePop(); const L = $('labels'), v = new THREE.Vector3(), W = view.clientWidth, H = view.clientHeight, all = [...tags, ...lightTags]; while (L.children.length < all.length) L.append(document.createElement('span')); [...L.children].forEach((e, k) => { const g = all[k]; if (!g) return e.remove(); g.e = e; v.copy(g.p).project(hub.cam); g.z = v.z; e.hidden = v.z > 1; e.style.zIndex = g.id ? Math.round((1 - v.z) * 1e5) : ''; e.textContent = g.t; e.className = g.c || (g.ok ? '' : 'bad'); e.style.transform = `translate(${(v.x + 1) * W / 2}px,${(1 - v.y) * H / 2}px) translate(-50%,-50%)`; }); }
 export function size() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; hub.renderer.setSize(w, h); hub.cam.aspect = w / h; hub.cam.updateProjectionMatrix(); draw(); }
 export const CAMS = { free: '비스듬히', top: '위에서', front: '앞줄', back: '뒷줄', left: '왼쪽 끝 자리', right: '오른쪽 끝 자리', booth: '조명실', stage: '무대 위' };
 // 시점을 부드럽게 옮긴다. 사용자가 직접 움직이기 시작하면 바로 멈춘다
 let gliding = 0, moving = false; let home = null; hub.follow = true;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const aimOf = (p, t) => { const v = t.clone().sub(p), far = v.length() || 1; return { yaw: Math.atan2(v.x, v.z), pitch: Math.asin(clamp(v.y / far, -1, 1)), far }; }; // 자리와 고개 방향을 따로 옮겨야 중간에 화면이 뒤집히지 않는다
 function glide(pos, target, fov, done) {
-  const me = ++gliding, p0 = hub.cam.position.clone(), t0 = hub.ctl.target.clone(), f0 = hub.cam.fov, T = calm.matches ? 0 : 750; let start = 0; [...$('cams').querySelectorAll('[data-cam]')].forEach(b => b.setAttribute('aria-pressed', false));
-  moving = true; const step = now => { if (me !== gliding) return; start ||= now; const k = T ? clamp((now - start) / T, 0, 1) : 1, e = k * k * (3 - 2 * k); hub.cam.position.lerpVectors(p0, pos, e); hub.ctl.target.lerpVectors(t0, target, e); hub.cam.fov = f0 + (fov - f0) * e; hub.cam.updateProjectionMatrix(); draw(); if (k < 1) requestAnimationFrame(step); else { moving = false; done?.(); } }; requestAnimationFrame(step);
+  const me = ++gliding, p0 = hub.cam.position.clone(), f0 = hub.cam.fov, a = aimOf(p0, hub.ctl.target), b = aimOf(pos, target), turn = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)), T = calm.matches ? 0 : 750; let start = 0; going = { pos, target, fov }; [...$('cams').querySelectorAll('[data-cam]')].forEach(b => b.setAttribute('aria-pressed', false));
+  moving = true; const step = now => { if (me !== gliding) return; start ||= now; const k = T ? clamp((now - start) / T, 0, 1) : 1, e = k * k * (3 - 2 * k); hub.cam.position.lerpVectors(p0, pos, e); if (k < 1) { const y = a.yaw + turn * e, q = a.pitch + (b.pitch - a.pitch) * e, r = a.far + (b.far - a.far) * e; hub.ctl.target.set(Math.sin(y) * Math.cos(q), Math.sin(q), Math.cos(y) * Math.cos(q)).multiplyScalar(r).add(hub.cam.position); } else hub.ctl.target.copy(target); hub.cam.fov = f0 + (fov - f0) * e; hub.cam.updateProjectionMatrix(); draw(); if (k < 1) requestAnimationFrame(step); else { moving = false; done?.(); } }; requestAnimationFrame(step);
 }
 export const halt = () => { gliding++; moving = false; };
 // 주어진 점이 모두 화면에 들어오는 가장 가까운 자리. dir은 가운데에서 카메라로 가는 방향
@@ -42,30 +43,36 @@ function frameUp(pts, dir) {
   let d = 3; pts.forEach(p => { const v = p.clone().sub(mid), z = v.dot(f), y = v.dot(up); d = Math.max(d, Math.abs(v.dot(right)) / tx / .84 - z, y / ty / .7 - z, -y / ty / .82 - z); }); return { pos: mid.clone().addScaledVector(dir, d), target: mid, d };
 }
 const compass = (az, el) => new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-// 달린 자리와 무대에 비친 빛이 함께 보이는 자리: 빛줄기를 옆에서 보고, 천장에 가리지 않게 위에서 내려다본다
-function lightView(l) {
-  const from = new THREE.Vector3(...spotAt(l)), to = new THREE.Vector3(l.tx, l.ty, l.tz), beam = to.clone().sub(from), len = beam.length() || .1, R = Math.min(3.5, Math.tan(l.angle * Math.PI / 180) * len + .3); beam.normalize();
-  const pts = [from.clone().add(new THREE.Vector3(0, .55, 0)), from]; for (let k = 0; k < 8; k++) pts.push(new THREE.Vector3(to.x + Math.cos(k * Math.PI / 4) * R, 0, to.z + Math.sin(k * Math.PI / 4) * R));
-  let best = null; for (let a = -65; a <= 65; a += 13) for (const e of [24, 32, 40]) { const dir = compass(a * Math.PI / 180, e * Math.PI / 180), v = frameUp(pts, dir), near = hub.S.stage.h + .5 - v.pos.y; if (near > 0) v.pos.addScaledVector(dir, near / dir.y);
-    const score = dir.clone().cross(beam).length() + .5 * dir.y + .25 * Math.cos(a * Math.PI / 180) - v.d * .02; if (!best || score > best.score) best = { ...v, score }; }
-  return best;
+// 조명에서 본 시점: 몸체와 반도어에 가리지 않게 렌즈 바로 앞에 서서 비추는 곳을 가운데에 둔다. 빛이 닿는 동그라미가 다 들어오도록 화면을 넓힌다
+function lampView(l) {
+  const from = new THREE.Vector3(...spotAt(l)), to = new THREE.Vector3(l.tx, l.ty, l.tz), dir = to.clone().sub(from), len = dir.length() || .1; dir.normalize(); if (Math.hypot(dir.x, dir.z) < .02) dir.z -= .02; // 바로 아래를 비추면 무대 안쪽이 화면 위로 오게 한다
+  const pos = from.addScaledVector(dir.normalize(), Math.min(.4, len / 2)), side = Math.tan(Math.min(l.angle, 45) * Math.PI / 180) * 1.25 / Math.min(1, hub.cam.aspect);
+  return { pos, target: pos.clone().addScaledVector(dir, Math.max(1.5, len - .4)), fov: clamp(Math.atan(side) * 360 / Math.PI, 45, 85) };
 }
 const rigView = () => { const y = hub.S.stage.lamp + .4, pts = [...hub.G.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), ...BARS.flatMap(([z, len]) => [-1, 1].map(s => new THREE.Vector3(s * len / 2, y, z - hub.G.d / 2)))]; return frameUp(pts, compass(0, .5)); };
-export const showLight = () => { if (!hub.follow || hub.tab !== 'light' || !hub.cam) return; const l = light(), v = l ? lightView(l) : rigView(); hub.camName = 'light'; glide(v.pos, v.target, FOV); };
+// 조명을 고르면 그 조명의 시점으로 가고(보던 시점은 before에 적어 둔다), 고른 것을 풀면 보던 시점으로 돌아온다
+let before = null, going = null;
+export function showLight() {
+  if (hub.tab !== 'light' || !hub.cam) return; const l = light(); if (!l && hub.camName === 'lamp') return unlamp(); if (!hub.follow) return;
+  if (l && hub.camName !== 'lamp') before = { camName: hub.camName, ...(moving ? going : { pos: hub.cam.position.clone(), target: hub.ctl.target.clone(), fov: hub.cam.fov }) };
+  const v = l ? lampView(l) : rigView(); hub.camName = l ? 'lamp' : 'light'; $('unlamp').hidden = !l; glide(v.pos, v.target, v.fov || FOV);
+}
+export function unlamp() { if (hub.camName !== 'lamp' || !before) return; const v = before; hub.camName = v.camName; $('unlamp').hidden = true; glide(v.pos, v.target, v.fov, () => pressCam(v.camName)); }
+const pressCam = name => { [...$('cams').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === name)); draw(true); };
 // 조명 모드: 조명 도구만 남기고 물건은 고정한다. 나가면 들어오기 전 시점과 탭으로 돌아간다
 export function lightMode(on) {
   if (on === (hub.tab === 'light') || !hub.cam) return;
-  if (on) { home = { tab: hub.tab, camName: hub.camName, pos: hub.cam.position.clone(), target: hub.ctl.target.clone(), fov: hub.cam.fov }; hub.tab = 'light'; hub.sub = 'rig'; hub.sel = null; hub.pop = false; } else { hub.tab = home?.tab || 'place'; hub.selL = null; }
+  $('unlamp').hidden = true; if (on) { home = { tab: hub.tab, camName: hub.camName, pos: hub.cam.position.clone(), target: hub.ctl.target.clone(), fov: hub.cam.fov }; hub.tab = 'light'; hub.sub = 'rig'; hub.sel = null; hub.pop = false; } else { hub.tab = home?.tab || 'place'; hub.selL = null; }
   dressMode(); $('panel').scrollTop = 0; buildLights(); buildGuides(); hub.renderPanel(); draw(true);
-  if (on) { const f = hub.follow; hub.follow = true; showLight(); hub.follow = f; } else if (home) { const h = home; home = null; glide(h.pos, h.target, h.fov, () => { hub.camName = h.camName; [...$('cams').querySelectorAll('[data-cam]')].forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === h.camName)); draw(true); }); }
+  if (on) { const f = hub.follow; hub.follow = true; showLight(); hub.follow = f; } else if (home) { const h = home; home = null; glide(h.pos, h.target, h.fov, () => { hub.camName = h.camName; pressCam(h.camName); }); }
 }
 // 줄이 바뀌어도 '무엇: 무엇' 한 묶음은 갈라지지 않게 안쪽 빈칸을 붙는 빈칸으로 바꾼다
 const keys = (say, ...a) => (say ? say + ' ' : '') + a.map(t => t.replace(/ /g, '\u00a0')).join(' · ');
-const HINT = matchMedia('(pointer:coarse)').matches ? [keys('물건을 눌러 고르고 끌어서 옮기세요.', '손가락으로 화면 끌기: 둘러보기', '두 손가락: 확대/축소'), '조명을 누르면 그 빛이 보이는 자리로 옮겨 가요.']
-  : [keys('', '마우스로 화면 끌기: 둘러보기', '휠: 확대/축소', 'W A S D: 이동', 'Q E: 아래위', 'Shift: 빠르게'), keys('조명을 누르면 그 빛이 보이는 자리로 옮겨 가요.', '마우스로 화면 끌기: 둘러보기', '휠: 확대/축소', 'W A S D: 이동')];
+const HINT = matchMedia('(pointer:coarse)').matches ? [keys('물건을 눌러 고르고 끌어서 옮기세요.', '손가락으로 화면 끌기: 둘러보기', '두 손가락: 확대/축소'), '조명이나 번호를 누르면 그 조명에서 본 모습이 보여요.']
+  : [keys('', '마우스로 화면 끌기: 둘러보기', '휠: 확대/축소', 'W A S D: 이동', 'Q E: 아래위', 'Shift: 빠르게'), keys('조명이나 번호를 누르면 그 조명에서 본 모습이 보여요.', '마우스로 화면 끌기: 둘러보기', '휠: 확대/축소', 'W A S D: 이동')];
 export function dressMode() { const on = hub.tab === 'light'; document.body.classList.toggle('lighting', on); $('mode').hidden = on; $('tabs').hidden = on; $('lighthead').hidden = !on; $('hint').textContent = HINT[+on]; }
 export function look(name) {
-  halt();
+  halt(); $('unlamp').hidden = true;
   hub.camName = name; const { w, d } = hub.G, { h, rise, gap, rows, step } = hub.S.stage, row = name === 'back' ? rows - 1 : 0, R = hub.G.R + gap + row * .9, a = name === 'left' ? -hub.G.half * .93 : name === 'right' ? hub.G.half * .93 : 0, t = new THREE.Vector3(0, name === 'free' ? 0 : h * .36, name === 'free' ? .3 : -.5);
   hub.cam.fov = name === 'free' || name === 'top' || name === 'booth' ? 45 : 62; const need = (ww, hh) => Math.max(hh / 2, ww / 2 / hub.cam.aspect) / Math.tan(hub.cam.fov * Math.PI / 360);
   if (name === 'free') hub.cam.position.set(.2, .5, .84).normalize().multiplyScalar(need(w * 1.02, h * 1.5) + d * .4).add(t);
@@ -155,11 +162,14 @@ export function init3d() {
   const pick = () => { const h = rc.intersectObjects(hub.itemsG.children, true)[0]; let o = h?.object; while (o && !o.userData.id) o = o.parent; return o?.userData.id; };
   const onGag = () => !!hub.gag && rc.intersectObjects([hub.itemsG, hub.stageG], true).find(h => seen(h.object))?.object === hub.gag; // 벽이나 물건에 가리지 않은 누운 사람을 눌렀는지
   const grab = () => { const h = rc.intersectObjects(hub.lightsG.children, true).filter(h => h.object.userData.aim || h.object.userData.light); return (h.find(q => q.object.userData.aim) || h[0])?.object.userData; };
+  // 조명 위 번호 상자를 눌렀는지. 상자는 화면 조작을 막지 않게 눌림을 받지 않으므로 자리로 찾는다. 겹치면 앞의 것, 손가락이면 조금 빗나가도 가까운 것을 고른다
+  const tagAt = e => { const r = lightTags.filter(g => g.e?.isConnected && !g.e.hidden).map(g => ({ g, b: g.e.getBoundingClientRect() })), out = ({ b }) => Math.hypot(Math.max(b.left - e.clientX, 0, e.clientX - b.right), Math.max(b.top - e.clientY, 0, e.clientY - b.bottom)); return (r.filter(q => out(q) <= 0).sort((p, q) => p.g.z - q.g.z)[0] || (e.pointerType === 'mouse' ? null : r.filter(q => out(q) < 12).sort((p, q) => out(p) - out(q))[0]))?.g.id; };
+  const pickLamp = id => { const fresh = hub.selL !== id; if (fresh) { hub.selL = id; hub.sub = 'rig'; buildLights(); hub.renderPanel(); $('panel').scrollTop = 0; draw(true); } return fresh; };
   // 화면 조작보다 먼저 받아서, 물건을 잡았을 때는 시점이 돌지 않게 한다
   view.addEventListener('pointerdown', e => { if (e.target !== el || e.button) return; aim(e); down = [e.clientX, e.clientY];
-    if (hub.tab === 'light') { const h = grab(), l = h && hub.S.rig.find(q => q.id === (h.aim || h.light)); if (!e.isPrimary || !l) return; halt(); const fresh = hub.selL !== l.id; if (fresh) { hub.selL = l.id; hub.sub = 'rig'; buildLights(); hub.renderPanel(); $('panel').scrollTop = 0; draw(true); } const p = h.aim ? [l.tx, l.ty, l.tz] : spotAt(l); plane.set(new THREE.Vector3(0, 1, 0), -p[1]); if (rc.ray.intersectPlane(plane, hit)) { drag = { dx: p[0] - hit.x, dz: p[2] - hit.z, id: e.pointerId, moved: false, l, aim: !!h.aim, fresh }; hub.ctl.enabled = false; el.setPointerCapture(e.pointerId); } return; }
+    if (hub.tab === 'light') { if (tagAt(e)) return; const h = grab(), l = h && hub.S.rig.find(q => q.id === (h.aim || h.light)); if (!e.isPrimary || !l) return; halt(); const fresh = pickLamp(l.id), p = h.aim ? [l.tx, l.ty, l.tz] : spotAt(l); plane.set(new THREE.Vector3(0, 1, 0), -p[1]); if (rc.ray.intersectPlane(plane, hit)) { drag = { dx: p[0] - hit.x, dz: p[2] - hit.z, id: e.pointerId, moved: false, l, aim: !!h.aim, fresh }; hub.ctl.enabled = false; el.setPointerCapture(e.pointerId); } return; }
     const id = pick(); if (e.isPrimary && id && (e.pointerType === 'mouse' || id === hub.sel)) { if (hub.sel !== id) hub.choose(id); const i = item(); halt(); drag = { ...hold(i), id: e.pointerId, moved: false }; hub.ctl.enabled = false; el.setPointerCapture(e.pointerId); } }, true);
-  el.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (!drag.moved && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 4) return; aim(e);
+  el.addEventListener('pointermove', e => { if (!drag && !e.buttons && e.pointerType === 'mouse') { let on = false; if (hub.tab === 'light') { on = !!tagAt(e); if (!on) { aim(e); on = !!grab(); } } el.style.cursor = on ? 'pointer' : ''; } if (!drag || e.pointerId !== drag.id) return; if (!drag.moved && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 4) return; aim(e);
     if (drag.l) { if (!rc.ray.intersectPlane(plane, hit)) return; drag.moved = true; const l = drag.l, q = v => Math.round(v * 20) / 20, x = q(hit.x + drag.dx), z = q(hit.z + drag.dz); if (drag.aim) { l.tx = clamp(x, -hub.G.w / 2, hub.G.w / 2); l.tz = clamp(z, -hub.G.d / 2, hub.G.d / 2); } else if (l.bar < 3) l.x = clamp(x, -BARS[l.bar][1] / 2, BARS[l.bar][1] / 2); else { l.x = clamp(x, -9, 9); l.z = clamp(z, -5, 12); } buildLights(); draw(true); return; }
     const i = item(); if (!i) return; drag.moved = true; if (hub.pop) { hub.pop = false; hub.renderPop(); }
     // 바닥에 닿은 점이 화면에서 마우스와 같은 만큼만 움직인다. 낮은 각도에서는 조금만 올려도 바닥에서 아주 멀어지므로 한 번에 가는 거리를 제한한다
@@ -168,7 +178,7 @@ export function init3d() {
     const far = Math.hypot(vx, vz), k = far > most ? most / far : 1, g = e.altKey ? .01 : .05, snap = v => +(Math.round(v / g) * g).toFixed(2), who = i.kind === 'person'; let x = o.x + vx * k, z = o.z + vz * k; if (!who) { x = clamp(x, -hub.G.w / 2 - .5, hub.G.w / 2 + .5); z = clamp(z, -hub.G.d / 2 - .5, hub.G.d / 2 + .5); }
     if (who && !inStage([x, z]) && groundAt(snap(x), snap(z)) === null) { Object.assign(drag, hold({ x: drag.x, y: i.y, z: drag.z }, e)); return; }
     const y = i.y, nx = snap(x), nz = snap(z); drag.x = x; drag.z = z; drag.mx = pt.x - drag.px; drag.my = pt.y - drag.py; if (nx !== i.x || nz !== i.z) { i.x = nx; i.z = nz; rebuild('drag'); } if (k < 1 || i.y !== y || !who) Object.assign(drag, hold({ x, y: i.y, z }, e)); });
-  const up = e => { if (drag && e.pointerId === drag.id) { const m = drag.moved, l = drag.l, see = drag.fresh; drag = null; hub.ctl.enabled = true; if (m) { commit(); rebuild('items'); } else if (!l && e.type === 'pointerup') { hub.pop = true; hub.renderPop(); } else if (see && e.type === 'pointerup') showLight(); } else if (down && e.type === 'pointerup' && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) { aim(e); if (hub.tab === 'light') { if (hub.selL) { hub.selL = null; buildLights(); hub.renderPanel(); draw(true); } } else { const gag = onGag(), id = !gag && pick() || null; hub.choose(id); hub.pop = gag ? 'gag' : !!id; hub.renderPop(); } } down = null; };
+  const up = e => { if (drag && e.pointerId === drag.id) { const m = drag.moved, l = drag.l, see = drag.fresh; drag = null; hub.ctl.enabled = true; if (m) { commit(); rebuild('items'); } else if (!l && e.type === 'pointerup') { hub.pop = true; hub.renderPop(); } else if (see && e.type === 'pointerup') showLight(); } else if (down && e.type === 'pointerup' && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) { aim(e); if (hub.tab === 'light') { const id = tagAt(e); if (id) { pickLamp(id); showLight(); } else if (hub.selL) { hub.selL = null; buildLights(); hub.renderPanel(); draw(true); if (hub.camName === 'lamp') unlamp(); } } else { const gag = onGag(), id = !gag && pick() || null; hub.choose(id); hub.pop = gag ? 'gag' : !!id; hub.renderPop(); } } down = null; };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   hub.ctl = lookAround(el, p => { aim(p); const h = rc.intersectObjects([hub.itemsG, hub.stageG], true).find(h => seen(h.object)); return { dir: rc.ray.direction.clone(), far: h ? h.distance : 0 }; });
   el.addEventListener('webglcontextlost', e => e.preventDefault()); el.addEventListener('webglcontextrestored', () => rebuild());
