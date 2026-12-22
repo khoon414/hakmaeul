@@ -7,7 +7,7 @@ import { groundAt, buildItems } from './things.js';
 import { buildStage, paintFloor } from './theater.js';
 import { lamps, level, buildLights, goScene, buildGuides } from './lights.js';
 import { beam } from './haze.js';
-import { rebuild, draw, setQuality, size, CAMS, gliding, halt, showLight, unlamp, lightMode, dressMode, look, snap, shotAct, shift, init3d } from './view.js';
+import { markCam, rebuild, draw, setQuality, size, CAMS, gliding, halt, showLight, unlamp, lightMode, dressMode, look, snap, shotAct, shift, init3d } from './view.js';
 import { fill, renderPop } from './ui.js';
 import { cast, team, dress, most, lineUp } from './cast.js';
 import { opened, lampOrder, meter, watts, sheet, allText, allSwitch, paintBulbs } from './lamppanel.js';
@@ -133,8 +133,21 @@ let beforeGear = 'place'; const toggleGear = () => { if (hub.tab === 'light') li
 $('gear').onclick = toggleGear;
 const goTab = t => { hub.tab = t; if (hub.tab !== 'place') hub.sel = null; else hub.selL = null; $('panel').scrollTop = 0; buildLights(); buildGuides(); renderPanel(); draw(true); };
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) goTab(b.dataset.tab); });
-$('cams').innerHTML = Object.entries(CAMS).map(([k, v]) => `<button data-cam="${k}">${v}</button>`).join('');
-$('cams').addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (b && hub.cam) look(b.dataset.cam); });
+// 시점 메뉴: 마우스는 올리면 펼쳐지고 벗어나면 조금 뒤 접힌다. 손가락과 키보드는 눌러서 펼친다
+{
+  const nav = $('cams'), b = $('cams-btn'), list = $('cams-list'); let timer = 0, by = '';
+  list.innerHTML = Object.entries(CAMS).map(([k, v]) => `<button data-cam="${k}" aria-pressed="false">${v}</button>`).join('');
+  const open = on => { clearTimeout(timer); list.hidden = !on; b.setAttribute('aria-expanded', on); }, soon = (on, ms) => { clearTimeout(timer); timer = setTimeout(open, ms, on); };
+  nav.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !e.buttons) soon(true, 90); }); // 화면을 끌면서 지나갈 때는 펼치지 않는다
+  nav.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') soon(false, 320); });
+  nav.addEventListener('pointerdown', e => { by = e.pointerType; });
+  b.addEventListener('click', e => { const keyed = !e.detail; open(!keyed && by === 'mouse' ? true : list.hidden); if (keyed && !list.hidden) (list.querySelector('[aria-pressed=true]') || list.firstChild).focus(); });
+  list.addEventListener('click', e => { const q = e.target.closest('[data-cam]'); if (!q || !hub.cam) return; look(q.dataset.cam); open(false); if (!e.detail) b.focus(); });
+  nav.addEventListener('keydown', e => { const all = [...list.children], at = all.indexOf(document.activeElement), go = { ArrowDown: at + 1, ArrowUp: at < 0 ? all.length - 1 : at - 1, Home: 0, End: all.length - 1 }[e.key];
+    if (e.key === 'Escape' && !list.hidden) { open(false); b.focus(); } else if (go !== undefined) { open(true); all[(go + all.length) % all.length].focus(); } else return; e.preventDefault(); e.stopPropagation(); });
+  nav.addEventListener('focusout', e => { if (e.relatedTarget && !nav.contains(e.relatedTarget)) open(false); });
+  document.addEventListener('pointerdown', e => { if (!nav.contains(e.target)) open(false); }, true);
+}
 $('mode').onclick = () => lightMode(true); $('leave').onclick = () => lightMode(false); $('seg').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && b.dataset.v !== hub.sub) act('sub', b.dataset.v); });
 $('panel').addEventListener('toggle', e => { const d = e.target.dataset?.d; if (d) e.target.open ? opened.add(d) : opened.delete(d); }, true);
 $('snap').onclick = snap; $('shot').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) shotAct(b.dataset.a); }); $('shot').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') shotAct('shotClose'); });
@@ -143,7 +156,7 @@ $('unlamp').onclick = unlamp; $('undo').onclick = () => travel(past, future); $(
 const WALK = { KeyW: [0, 0, 1], KeyS: [0, 0, -1], KeyA: [-1, 0, 0], KeyD: [1, 0, 0], KeyE: [0, 1, 0], KeyQ: [0, -1, 0] }, held = new Set(); let walking = false, fast = false;
 const isTyping = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox';
 function walk() {
-  if (walking || !hub.cam) return; walking = true; halt(); let before = performance.now(); [...$('cams').children].forEach(b => b.setAttribute('aria-pressed', false));
+  if (walking || !hub.cam) return; walking = true; halt(); let before = performance.now(); markCam('');
   const step = now => { if (!held.size) { walking = false; return; } const dt = clamp((now - before) / 1000, 0, .1); before = now; const m = [0, 1, 2].map(k => [...held].reduce((a, c) => a + WALK[c][k], 0)), f = hub.cam.getWorldDirection(new THREE.Vector3()); f.y = 0;
     if (f.lengthSq() < .001) f.set(0, 0, -1); f.normalize(); const v = new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(m[0]).addScaledVector(f, m[2]); v.y = m[1]; if (v.lengthSq()) v.normalize().multiplyScalar(dt * Math.max(2.5, hub.cam.position.distanceTo(hub.ctl.target) * .35) * (fast ? 2.5 : 1));
     shift(v); requestAnimationFrame(step); }; requestAnimationFrame(step); }

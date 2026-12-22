@@ -20,8 +20,12 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px}
 #labels span{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;font-weight:600;padding:1px 8px;border-radius:6px;background:#00695b;color:#fff}
 #labels .bad{background:#b3261a}
 #labels .main{background:#fff;color:#5b0c1f}#labels .main{box-shadow:inset 0 0 0 1px #ffffff8c}#labels .pick{outline:3px solid #ff4d7a}@media(pointer:coarse){#labels .main{font-size:15px;padding:4px 10px}}
-#cams{position:absolute;left:0;right:0;top:0;padding:10px;display:flex;gap:6px;overflow-x:auto}
-#cams button{flex:none;background:#2d1b20e6;color:#fff;border-color:#6b474f}#cams button[aria-pressed=true]{background:#fff;color:#5b0c1f}
+#cams{position:absolute;left:10px;top:10px;z-index:3}#cams button{background:#2d1b20e6;color:#fff;border-color:#6b474f}
+#cams-btn{display:flex;align-items:center;gap:7px;white-space:nowrap}#cams-btn .arrow{transition:transform .15s}#cams-btn[aria-expanded=true] .arrow{transform:rotate(180deg)}#cams-btn[aria-expanded=true]{background:#432930}
+#cams-list{position:absolute;left:0;top:100%;padding-top:6px;min-width:max(100%,150px);display:grid}#cams-list[hidden]{display:none}#cams-list button{border-radius:0;text-align:left;white-space:nowrap;margin-top:-1px;background:#2d1b20f7}#cams-list button:first-child{border-radius:10px 10px 0 0;margin:0}#cams-list button:last-child{border-radius:0 0 10px 10px}#cams-list button:focus-visible{z-index:1}
+#cams-list button[aria-pressed=true]{background:#fff;color:#5b0c1f}@media(hover:hover){#cams-list button:not([aria-pressed=true]):hover{background:#573740}}@media(prefers-reduced-motion:reduce){#cams-btn .arrow{transition:none}}
+/* 화면이 낮으면(휴대폰) 두 줄로 나눠서 다 보이게 한다 */
+@media(max-width:760px),(max-height:560px){#cams-list{grid-template-columns:repeat(2,max-content);gap:6px}#cams-list button,#cams-list button:first-child,#cams-list button:last-child{border-radius:10px;margin:0}}
 #hint{position:absolute;word-break:keep-all;left:12px;right:12px;bottom:8px;margin:0;font-size:14px;color:#f0dcd9;pointer-events:none;text-shadow:0 1px 3px #000}
 aside{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
 #tabs{padding:10px 16px;border-bottom:1px solid var(--line)}#tabs,.pair{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0}
