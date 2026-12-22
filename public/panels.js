@@ -1,0 +1,42 @@
+/* 배치, 무대, 설정 메뉴 */
+import { KINDS, PLAN } from './settings.js';
+import { hub, $, esc, fmt, SOLID, PANTS, SHOW_SPACE, item, light, sides, problems, free, narrow } from './core.js';
+import { buildLights, buildGuides } from './lights.js';
+import { draw } from './view.js';
+import { num, colr, txt, btn, sizeFields, poseButtons, sexButtons, turnButtons, renderPop, folder, sizePanel } from './ui.js';
+import { things, wearDots, castPanel } from './cast.js';
+import { rigPanel, lampPanel, dimPanel, cuePanel } from './lamppanel.js';
+
+// 물건 메뉴: 종류별로 묶고, 그림은 icons.webp 한 장에 차례대로 들어 있다
+const ICONS = ['person:m', 'person:f', 'wall', 'doorwall', 'windowwall', 'table', 'chair', 'stool', 'sofa', 'bed', 'shelf', 'bench', 'platform', 'stairs', 'box', 'tree', 'lamp', 'cube', 'cuboid', 'cylinder', 'ball'];
+const SHELF = [['도형', ['cube', 'cuboid', 'cylinder', 'ball']], ['벽', ['wall', 'doorwall', 'windowwall']], ['가구', ['table', 'chair', 'stool', 'sofa', 'bed', 'shelf', 'bench', 'lamp']], ['무대 장치와 소품', ['platform', 'stairs', 'box', 'tree']]];
+const icon = k => `<i class="pic" style="background-position-x:${(ICONS.indexOf(k) / (ICONS.length - 1) * 100).toFixed(3)}%"></i>`, iconOf = i => icon(i.kind === 'person' ? `person:${i.sex === 'f' ? 'f' : 'm'}` : i.kind);
+const thing = k => btn(`${icon(k)}<span>${{ 'person:m': '남자 배우', 'person:f': '여자 배우' }[k] || KINDS[k][0]}</span>`, 'add', k);
+const PANELS = {
+  place() { const i = item(); return i ? `<div class="top">${btn(i.kind === 'person' ? '배우 목록' : '물건 목록', 'none', '', 'class="back"')}</div><div class="who">${iconOf(i)}<div><h2>${esc(i.name)}</h2><p>${i.kind === 'person' ? `키 ${Math.round(i.h * 100)}cm` : SOLID[i.kind] ? `${SOLID[i.kind]} ${fmt(i.w)}` : i.kind === 'cylinder' ? `지름 ${fmt(i.w)}, 높이 ${fmt(i.h)}` : `${fmt(i.w)} × ${fmt(i.d)} × ${fmt(i.h)}`}</p></div></div>${SHOW_SPACE ? '<div id="gaps"></div>' : ''}${sexButtons(i)}${poseButtons(i)}${i.kind === 'person' ? `<h2>옷 색</h2>${wearDots(i)}` : ''}
+    <div class="acts">${turnButtons()}${btn('복제', 'copy')}${btn('삭제', 'del')}</div>
+    ${folder(hub.exact ? '숫자 접기' : '크기와 위치를 숫자로 고치기', 'exact', hub.exact)}${hub.exact ? `<h2>크기와 위치 (미터)</h2><div class="f">${sizeFields(i)}${num('각도(°)', 'item.r', -360, 360, 5, i.r)}${num('좌우 (가운데 0)', 'item.x', -20, 20, .05, i.x)}${num('앞뒤 (객석 쪽 +)', 'item.z', -20, 20, .05, i.z)}${i.kind === 'person' ? '' : num('바닥에서 높이', 'item.y', 0, 12, .1, i.y)}</div>` : ''}<div class="f">${colr(i.kind === 'person' ? '윗옷 색' : '색', 'item.color', i.color)}${i.kind === 'person' ? colr('바지 색', 'item.pants', i.pants || PANTS) : ''}</div>
+    ${txt('이름', 'item.name', i.name)}${i.kind === 'wall' ? `<div class="row">${btn('그림 붙이기', 'pic', 'item')}${i.img ? btn('그림 떼기', 'unpic', 'item') : ''}</div>` : ''}`
+    : `<div class="pair">${btn('물건', 'shelf', 'things', `aria-pressed="${hub.shelf === 'things'}"`)}${btn('배우', 'shelf', 'cast', `aria-pressed="${hub.shelf === 'cast'}"`)}</div>` + (hub.shelf === 'cast' ? castPanel() : `${SHELF.map(([t, l]) => `<h2>${t}</h2><div class="things">${l.map(thing).join('')}</div>`).join('')}${SHOW_SPACE ? '<h2>남는 공간</h2><div id="gaps"></div>' : ''}<div class="foot"><p class="note">${things().length ? `놓은 물건 ${things().length}개` : '누르면 무대에 놓여요.'}</p>${things().length ? btn('물건 모두 치우기', 'clearThings', '', 'class="quiet"') : ''}</div>`); },
+  stage() { const s = hub.S.stage, off = same => same ? 'disabled' : ''; return `<h2>뒷벽</h2><div class="pair">${btn('원목 벽', 'cloth', '', `aria-pressed="${!s.cloth}"`)}${btn('검은 천', 'cloth', '1', `aria-pressed="${s.cloth}"`)}</div><div class="tint">${s.cloth ? '<span></span>' : colr('벽 색', 'stage.back', s.back)}${btn('원목 벽 기본값으로', 'plainWall', '', off(!s.cloth && s.back === PLAN.back))}</div>
+    <h2>무대 바닥</h2><div class="pair">${btn('나무 바닥', 'floorDark', '', `aria-pressed="${!s.dark}"`)}${btn('한 가지 색', 'floorDark', '1', `aria-pressed="${s.dark}"`)}</div><div class="tint">${s.dark ? colr('칠할 색', 'stage.paint', s.paint) : colr('나무 색', 'stage.floor', s.floor)}${btn('나무 바닥 기본값으로', 'plainFloor', '', off(!s.dark && s.floor === PLAN.floor && s.paint === PLAN.paint))}</div>${s.dark ? '<p class="note">나무 무늬 없이 고른 색으로만 칠해요.</p>' : ''}
+    <h2>무대 앞면</h2><div class="pair">${btn('나무 앞면', 'front', '', `aria-pressed="${!s.front}"`)}${btn('검은 천', 'front', '1', `aria-pressed="${s.front}"`)}</div>`; },
+  light() { return hub.sub === 'cue' ? cuePanel() : light() ? lampPanel(light()) : rigPanel(); },
+  dim: () => dimPanel(),
+  save() { return `<div class="top">${btn('닫기', 'gear', '', 'class="back"')}</div>`+`<h2>저장</h2><p>바꾼 내용은 이 기기의 브라우저에 자동으로 저장돼요. 다른 사람에게는 보이지 않아요.</p>
+    <h2>부원과 나누기</h2><div id="shared"></div>
+    <div class="row">${btn('내 배치 코드 복사', 'export', '', 'class="main"')}</div><label for="code">받은 코드로 열기</label><div class="put"><input id="code" autocomplete="off" spellcheck="false" placeholder="HM1-…">${btn('열기', 'import')}</div><p class="note">코드를 채팅으로 보내면 받은 사람이 여기에 붙여넣어 열 수 있어요. 직접 올린 그림은 함께 가지 않아요.</p>
+    <h2>화면 속도</h2><div class="pair">${[['auto', '자동'], ['lite', '가볍게'], ['high', '선명하게']].map(([k, t]) => btn(t, 'quality', k, `aria-pressed="${hub.quality === k}"`)).join('')}</div><p class="note">느리면 ‘가볍게’를 고르세요. 그림자를 끄고 해상도를 낮춰요.</p>
+    ${SHOW_SPACE ? `<label class="chk"><input type="checkbox" id="c-floor" data-c="floor" ${hub.showFloor ? 'checked' : ''}>바닥에 지나갈 수 있는 곳 표시</label>` : ''}
+    <h2>보이는 것</h2><label class="chk"><input type="checkbox" id="c-gag" data-c="gag" ${hub.gagOn ? 'checked' : ''}>메인 문 밖에 누워 있는 사람</label>
+    <h2>극장 치수</h2>${folder(hub.sizes ? '치수 숫자 접기' : '치수를 숫자로 고치기', 'sizes', hub.sizes)}${hub.sizes ? sizePanel() : ''}
+    <h2>처음으로</h2><div class="row">${btn('무대 비우기', 'clear')}${btn('초기화하기', 'reset')}</div><p class="note">무대 비우기는 물건과 배우만 치워요. 초기화하기는 조명, 색, 치수까지 모두 처음 상태로 돌려요. 둘 다 ‘되돌리기’로 돌아올 수 있어요.</p><p class="note">배우 모델: MakeHuman(CC0, 누구나 자유롭게 쓸 수 있는 모델)을 고쳐서 썼어요.</p>`; } };
+export function gapInfo() {
+  const g = $('gaps'); if (!g) return; const i = item(), pass = hub.S.stage.pass;
+  if (i) { const bad = problems().filter(p => p[2] === i.id && !/m$/.test(p[1]) || p[0].endsWith('↔ ' + i.name) && p[1] === '겹침'); g.innerHTML = `<ul>${sides(i).map(s => `<li><span>${s.name} · ${esc(s.to)}까지</span><b class="${s.d >= pass ? 'ok' : 'bad'}">${s.d < 0 ? '밖으로 나감' : s.d < .03 ? '붙어 있음' : fmt(s.d)}</b></li>`).join('')}${bad.map(p => `<li class="bad"><span>${esc(p[0])}</span><b>${p[1]}</b></li>`).join('')}</ul><p class="note"><b class="ok">초록</b>은 지나갈 수 있고, <b class="bad">빨강</b>은 ${fmt(pass)}보다 좁아요.</p>`; return; }
+  const p = problems(), all = hub.G.area; g.innerHTML = `<p class="big">${free.toFixed(1)}㎡</p><p>무대 바닥 ${all.toFixed(1)}㎡ 가운데 비어 있는 넓이예요. ${narrow >= .1 ? `이 중 약 ${narrow.toFixed(1)}㎡는 좁아서 사람이 들어가기 어려워요(바닥의 빨간 부분).` : ''}</p>${p.length ? `<h2>좁거나 겹친 곳</h2><ul>${p.slice(0, 12).map(q => `<li><span>${esc(q[0])}</span><b class="bad">${q[1]}</b></li>`).join('')}</ul>${p.length > 12 ? `<p class="note">외 ${p.length - 12}곳</p>` : ''}` : '<p class="ok">좁거나 겹친 곳이 없어요.</p>'}`;
+}
+export function renderPanel() { document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === hub.tab)); $('gear').setAttribute('aria-pressed', hub.tab === 'save'); $('panel').classList.toggle('desk', hub.tab === 'light' || hub.tab === 'dim'); const top = $('panel').scrollTop; document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === hub.sub)); $('panel').innerHTML = PANELS[hub.tab](); $('panel').scrollTop = top; if (hub.tab === 'save') hub.renderShared(); gapInfo(); renderPop(); hub.trail(); }
+export function choose(id) { if (id === hub.sel && (!id || hub.tab === 'place')) return; hub.sel = id; hub.pop = false; if (id && hub.tab !== 'place') hub.tab = 'place'; buildLights(); buildGuides(); renderPanel(); if (id) $('panel').scrollTop = 0; draw(true); }
+
+Object.assign(hub, { thing, gapInfo, renderPanel, choose });
