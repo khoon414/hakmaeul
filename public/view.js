@@ -22,7 +22,7 @@ function frame(t) { // 바뀐 것이 있을 때만 그린다: 가만히 두면 �
 export function setQuality() { if (hub.quality !== 'auto') hub.lite = hub.quality === 'lite'; hub.renderer.setPixelRatio(hub.lite ? Math.min(1, devicePixelRatio) : Math.min(devicePixelRatio, phone ? 1.5 : 2)); size(); buildLights(); draw(true); }
 function placeTags() { hub.placePop(); const L = $('labels'), v = new THREE.Vector3(), W = view.clientWidth, H = view.clientHeight, all = [...tags, ...lightTags]; while (L.children.length < all.length) L.append(document.createElement('span')); [...L.children].forEach((e, k) => { const g = all[k]; if (!g) return e.remove(); v.copy(g.p).project(hub.cam); e.hidden = v.z > 1; e.textContent = g.t; e.className = g.c || (g.ok ? '' : 'bad'); e.style.transform = `translate(${(v.x + 1) * W / 2}px,${(1 - v.y) * H / 2}px) translate(-50%,-50%)`; }); }
 export function size() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; hub.renderer.setSize(w, h); hub.cam.aspect = w / h; hub.cam.updateProjectionMatrix(); draw(); }
-export const CAMS = { free: '비스듬히', top: '위에서', front: '앞줄', back: '뒷줄', left: '왼쪽 끝 자리', right: '오른쪽 끝 자리', booth: '조명실', door: '메인 문 밖' };
+export const CAMS = { free: '비스듬히', top: '위에서', front: '앞줄', back: '뒷줄', left: '왼쪽 끝 자리', right: '오른쪽 끝 자리', booth: '조명실', door: '극장 입구' };
 // 시점을 부드럽게 옮긴다. 사용자가 직접 움직이기 시작하면 바로 멈춘다
 let gliding = 0; let home = null; hub.follow = true;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
