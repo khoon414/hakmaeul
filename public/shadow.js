@@ -1,10 +1,12 @@
 /* 실제 같은 그림자: 물체에 가까운 곳은 또렷하고 멀어질수록 흐려진다. 렌즈가 클수록 더 흐리다(settings.js의 LENS).
    three.js의 그림자 계산(getShadow)을 바꿔 끼운다. shadowRadius가 0보다 크면 새 방법, 아니면 원래의 가벼운 방법을 쓴다 */
 import * as THREE from 'three';
-import { LENS } from './settings.js';
-import { hub } from './core.js';
+import { LENS, PLAN } from './settings.js';
+import { hub, plan } from './core.js';
 import { phone } from './kit.js';
 
+// 무대의 범위. 이 안에 든 것(무대 바닥과 벽, 앞면, 그 위의 배우와 물건)에만 그림자를 만들고 받는다. 객석, 뒤쪽 벽, 조명실, 바깥은 빛만 받는다(theater.js의 lighten)
+export const zone = (() => { const G = plan(PLAN); return { x: G.w / 2 + .3, z0: -G.d / 2 - .3, z1: G.d / 2 + .5 }; })();
 const NEAR = .2, FAR = 40, NAME = 'float getShadow(', CHUNK = 'shadowmap_pars_fragment', old = THREE.ShaderChunk[CHUNK], from = old.indexOf(NAME), to = old.indexOf('vec2 cubeToUV');
 /* 1) 빛을 막는 것이 얼마나 앞에 있는지 몇 군데 재 보고  2) 그 거리와 렌즈 크기로 흐린 폭을 정한 다음  3) 그 폭 안에서 빛이 얼마나 들어오는지 센다.
    길이는 모두 미터. 표면이 스스로를 가려 얼룩지지 않도록, 표면이 기운 만큼 비교하는 깊이도 기울인다 */
@@ -33,10 +35,22 @@ const SOFT = `
   }
 `;
 const able = !phone && from > 0 && to > from; // 휴대폰은 원래 방법만 쓴다
-// 빛을 등진 면은 어차피 어두우니 그림자를 재지 않는다
-const LIGHTS = 'lights_fragment_begin', ASK = '( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap';
-if (able) THREE.ShaderChunk[LIGHTS] = THREE.ShaderChunk[LIGHTS].replace(ASK, '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( spotShadowMap');
+// 빛이 닿지 않는 점(빛 원뿔 밖이거나 빛을 등진 면)은 그 조명을 통째로 건너뛴다. 결과는 같고 계산만 준다
+const LIGHTS = 'lights_fragment_begin', TEST = 'directLight.visible && dot( geometryNormal, directLight.direction ) > 0.0'; {
+  let c = THREE.ShaderChunk[LIGHTS]; const at = c.indexOf('getSpotLightInfo('), hit = c.indexOf('RE_Direct( directLight', at);
+  if (at > 0 && hit > 0) { c = c.slice(0, hit) + `if ( ${TEST} ) ` + c.slice(hit); c = c.replace('( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap', `( ${TEST} && receiveShadow ) ? getShadow( spotShadowMap`); }
+  // 무대 밖의 재료(far)는 그림자 계산을 아예 빼고 만든다
+  const own = '( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )\n\t\tspotLightShadow'; c = c.replace(own, own.replace(' )', ' ) && ! defined( FARSIDE )'));
+  THREE.ShaderChunk[LIGHTS] = c; }
 if (able) THREE.ShaderChunk[CHUNK] = old.slice(0, from) + 'float getShadowLight(' + old.slice(from + NAME.length, to) + SOFT + old.slice(to);
+
+// 무대 밖 물건의 재료: 색은 같고 그림자와 반짝임 계산이 없는 가벼운 짝을 만들어 쓴다
+const pairs = new WeakMap();
+export function far(m) {
+  if (!m.isMeshLambertMaterial && !m.isMeshStandardMaterial || m.transparent) return m; if (pairs.has(m)) return pairs.get(m);
+  const q = m.isMeshLambertMaterial ? m.clone() : new THREE.MeshLambertMaterial({ color: m.color, map: m.map, side: m.side, vertexColors: m.vertexColors, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity });
+  q.onBeforeCompile = m.onBeforeCompile; q.defines = { FARSIDE: '' }; pairs.set(m, q); pairs.set(q, q); return q;
+}
 
 // 지금 실제 같은 그림자를 쓰는지. 느려서 줄였거나(few) 가벼운 모드이면 쓰지 않는다
 export const soft = () => able && hub.soft && !hub.few && !hub.lite;

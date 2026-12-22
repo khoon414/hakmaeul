@@ -12,19 +12,27 @@ export function rebuild(what = 'all') { // 3D와 계산 결과를 상태에 맞�
   if (what === 'all') buildStage(); if (what === 'drag') { hub.S.items.forEach(settle); hub.itemsG.children.forEach((g, k) => g.position.set(hub.S.items[k].x, hub.S.items[k].y, hub.S.items[k].z)); } else buildItems(); if (what !== 'drag') { if (SHOW_SPACE) paintFloor(); buildLights(); } buildGuides(); if (what !== 'drag') hub.renderPanel(); else hub.gapInfo(); draw(true);
 }
 let queued = false, shadows = true;
-export function draw(sh) { if (sh === true) shadows = true; if (!queued) { queued = true; requestAnimationFrame(frame); } }
+export function draw(sh) { if (sh === true) shadows = true; if (!queued) { queued = true; requestAnimationFrame(t => { pace(t - prev); frame(t); }); } }
 let prev = 0;
 // 바깥벽을 걷어내고 안을 보여 줄지: 건물 위에 있거나, 밖에서 벽 너머로 충분히(약 22도) 내려다볼 때만 걷는다. 그보다 낮으면 막힌 건물로 보인다
 const lookIn = (p = hub.cam.position) => { const { x, y, z } = p, up = y - hub.S.stage.h; return up > -.1 && (within([x, z], outline) || up / Math.min(...outline.map((a, i) => segD([x, z], a, outline[(i + 1) % outline.length])[0])) > .4); };
 // 극장 안이 보이는 자리인지: 건물 안이거나, 벽을 걷고 들여다보는 중
 const indoors = p => within([p.x, p.z], outline) || lookIn(p);
+// 자동 품질이고 움직일 때 화면이 느리면, 움직이는 동안만 화면을 조금 성기게 그리고 멈추면 바로 또렷하게 다시 그린다
+let quick = 0, heavy = 0, calmDown = 0; const sharp = () => { quick = 0; prev = 0; hub.renderer.setPixelRatio(ratioNow()); size(); frame(performance.now()); }; // 크기를 바꾸면 화면이 지워지므로 그 자리에서 바로 그린다
+const ratioNow = () => (hub.lite ? Math.min(1, devicePixelRatio) : Math.min(devicePixelRatio, phone ? 1.5 : 2)) * (quick ? .66 : 1);
+function pace(gap) {
+  if (hub.quality !== 'auto') return; clearTimeout(calmDown);
+  if (!quick && !hub.lite && gap < 250 && (heavy = gap > 30 ? heavy + 1 : Math.max(0, heavy - 1)) > 4) { quick = 1; heavy = 0; hub.renderer.setPixelRatio(ratioNow()); size(); }
+  if (quick) calmDown = setTimeout(sharp, 220);
+}
 function frame(t) { // 바뀐 것이 있을 때만 그린다: 가만히 두면 배터리를 쓰지 않는다
   queued = false; if (!hub.renderer) return; hub.ctl.update(); hub.floorMesh.visible = SHOW_SPACE && hub.showFloor && (hub.camName === 'free' || hub.camName === 'top') && hub.tab !== 'light';
-  const outside = !indoors(hub.cam.position); roof.visible = hub.cam.position.y < hub.S.stage.h - .1 && !outside; rig.visible = roof.visible || hub.tab === 'light'; hub.lightsG.children.forEach(o => { if (o.isGroup) o.visible = rig.visible; }); const open = lookIn(); walls.forEach(q => q.g.visible = !(q.out && open) && (hub.cam.position.x - q.x) * q.nx + (hub.cam.position.z - q.z) * q.nz > -.05); hub.renderer.shadowMap.needsUpdate = shadows; shadows = false; hub.renderer.toneMappingExposure = outside ? 2.1 : 1.25; hub.renderer.render(hub.world, hub.cam); placeTags();
+  const outside = !indoors(hub.cam.position); roof.visible = hub.cam.position.y < hub.S.stage.h - .1 && !outside; rig.visible = roof.visible || hub.tab === 'light'; hub.lightsG.children.forEach(o => { if (o.isGroup) o.visible = rig.visible; else if (o.userData.air) o.visible = !outside; }); const open = lookIn(); walls.forEach(q => q.g.visible = !(q.out && open) && (hub.cam.position.x - q.x) * q.nx + (hub.cam.position.z - q.z) * q.nz > -.05); hub.renderer.shadowMap.needsUpdate = shadows; shadows = false; hub.renderer.toneMappingExposure = outside ? 2.1 : 1.25; hub.renderer.render(hub.world, hub.cam); placeTags();
   if (hub.quality === 'auto' && !hub.lite && t - prev < 250) { hub.slow = t - prev > 45 ? hub.slow + 1 : Math.max(0, hub.slow - 1); if (hub.slow > 25 && hub.fx && !hub.thin) { hub.thin = true; hub.slow = 0; buildLights(); draw(); toast('화면이 느려서 빛줄기를 잠시 껐어요.'); } else if (hub.slow > 25 && soft()) { hub.few = true; hub.slow = 0; buildLights(); draw(true); toast('화면이 느려서 그림자를 가볍게 바꿨어요.'); } else if (hub.slow > 25) { hub.lite = true; setQuality(); toast('화면이 느려서 그림자를 끄고 가볍게 바꿨어요. 설정 탭에서 바꿀 수 있어요.'); } }
   prev = t;
 }
-export function setQuality() { if (hub.quality !== 'auto') hub.lite = hub.quality === 'lite'; hub.renderer.setPixelRatio(hub.lite ? Math.min(1, devicePixelRatio) : Math.min(devicePixelRatio, phone ? 1.5 : 2)); size(); buildLights(); draw(true); }
+export function setQuality() { if (hub.quality !== 'auto') hub.lite = hub.quality === 'lite'; hub.renderer.setPixelRatio(ratioNow()); size(); buildLights(); draw(true); }
 function placeTags() { hub.placePop(); const L = $('labels'), v = new THREE.Vector3(), W = view.clientWidth, H = view.clientHeight, all = [...tags, ...lightTags]; while (L.children.length < all.length) L.append(document.createElement('span')); [...L.children].forEach((e, k) => { const g = all[k]; if (!g) return e.remove(); g.e = e; v.copy(g.p).project(hub.cam); g.z = v.z; e.hidden = v.z > 1; e.style.zIndex = g.id ? Math.round((1 - v.z) * 1e5) : ''; e.textContent = g.t; e.className = g.c || (g.ok ? '' : 'bad'); e.style.background = g.bg || ''; e.style.color = g.ink || ''; e.style.transform = `translate(${(v.x + 1) * W / 2}px,${(1 - v.y) * H / 2}px) translate(-50%,-50%)`; }); }
 export function size() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; hub.renderer.setSize(w, h); hub.cam.aspect = w / h; hub.cam.updateProjectionMatrix(); draw(); }
 // 왼쪽 위 '시점' 버튼에 지금 자리의 이름을 보여 준다. 직접 움직여서 정해 둔 자리를 벗어나면 이름을 지운다

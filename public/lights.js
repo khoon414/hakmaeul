@@ -34,7 +34,7 @@ export function buildLights(keep) {
   // 빛 효과. 보통 화면에서는 켜진 조명 모두, 휴대폰에서는 가장 센 몇 개만. 조명 모드에서는 고른 조명의 빛줄기를 꺼져 있어도 보여 준다
   const rigOn = hub.tab === 'light' && hub.showGuides, haze = hub.fx && !hub.lite && !hub.thin, some = haze ? live.slice().sort((a, b) => power(b, lit(b)) - power(a, lit(a))).slice(0, phone ? HAZE.phone : 16) : rigOn ? live.slice() : [], me = rigOn && light(), crowd = Math.min(1, (3 / (some.length || 1)) ** .7), dim = haze ? 1 : .5, flares = new THREE.Group();
   if (me && !some.includes(me)) some.push(me);
-  some.forEach((l, k) => { const from = new THREE.Vector3(...spotAt(l)), dir = new THREE.Vector3(l.tx, l.ty, l.tz).sub(from).normalize(), ray = airMesh(k, l, from, dir, l.angle * Math.PI / 180); hub.lightsG.add(ray.o); air.push(() => ray.set(l === me ? Math.max(1.2, glow(l)) : glow(l) * crowd * dim));
+  some.forEach((l, k) => { const from = new THREE.Vector3(...spotAt(l)), dir = new THREE.Vector3(l.tx, l.ty, l.tz).sub(from).normalize(), ray = airMesh(k, l, from, dir, l.angle * Math.PI / 180); ray.o.userData.air = true; hub.lightsG.add(ray.o); air.push(() => ray.set(l === me ? Math.max(1.2, glow(l)) : glow(l) * crowd * dim));
     if (haze && hub.showGuides) { const f = flareMesh(k, l, from, dir); flares.add(f.o); air.push(() => f.set(glow(l))); } });
   hub.lightsG.add(flares); air.forEach(f => f());
   if (!hub.showGuides) return;

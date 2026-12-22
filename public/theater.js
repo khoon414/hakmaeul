@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PLAN, BOOTH, SEATS, BARS, WINDOWS, WIN, SPEAKER } from './settings.js';
 import { hub, backFloor, sillY, SIDE, SIDE_ROWS, plan, post, sideOf, slope, DECK, BACK, hall, screens, within, hallLine, fc, floorMap } from './core.js';
+import { zone, far } from './shadow.js';
 import { phone, ubox, mats, mat, tex, cube, ucyl, urnd, useat, KEEP, wood, part, lampBody, ink, LAMPBLACK, wipe } from './kit.js';
 import { gagMan, heights } from './things.js';
 
@@ -36,6 +37,9 @@ function bake(root) {
     const m = new THREE.Mesh(g, L ? litMat() : list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list.some(o => o.receiveShadow); list.forEach(o => { o.removeFromParent(); if (!KEEP.has(o.geometry)) o.geometry.dispose(); }); root.add(m); });
 }
 const bakeStage = () => hub.stageG.children.filter(o => o.isGroup).forEach(bake);
+// 다 지은 다음, 무대 밖의 것(객석, 뒤쪽 벽, 조명실, 극장 입구)은 그림자를 만들지도 받지도 않는 가벼운 재료로 바꾼다. 조명은 무대만 비추므로 무대의 모습은 그대로다
+const lighten = () => { hub.stageG.updateMatrixWorld(true); const stage = new THREE.Box3(new THREE.Vector3(-zone.x - .6, -9, zone.z0 - .6), new THREE.Vector3(zone.x + .6, 99, zone.z1 + .6)), b = new THREE.Box3();
+  hub.stageG.traverse(o => { if (!o.isMesh || o === hub.gag || stage.containsBox(b.setFromObject(o))) return; o.castShadow = false; if (!Array.isArray(o.material)) o.material = far(o.material); }); };
 function buildBack(stand, plain, grey) {
   const { h, rise } = hub.S.stage, Y0 = backFloor(), R = hall(1), Lf = hall(-1), room = (p, y, ry) => { const g = new THREE.Group(); g.position.set(p[0], y, p[1]); g.rotation.y = ry; hub.stageG.add(g); return g; }, box = (g, w, hh, d, x, y, z, c, rx = 0) => part(g, ubox, lit(c), w, hh, d, x, y, z, rx), DOOR = '#c29a63', WOOD = '#8a5c36';
   // 양쪽 문: 두 짝 여닫이, 나무 테두리, 비상구 표시
@@ -115,7 +119,7 @@ function buildBack(stand, plain, grey) {
   [-.85, -.42, .02, .46, .88].forEach((x, k) => kit(x, 1.68, 1.15, 'fresnel', -.3 - (k % 2) * .15)); [-.6, .05, .7].forEach((x, k) => kit(x, .84, 1.15, k === 1 ? 'big' : 'fresnel', -.2)); [-.85, -.5, -.15, .2, .55].forEach((x, k) => kit(x, 0, 1.55 + (k % 2) * .16, k % 2 ? 'par' : 'ellip'));
   if (sw > 2.2) { box(s, .5, .36, .36, -.85, .18, .3, '#b88f62'); ['#7a3fa0', '#2f8f55', '#d9a03a', '#c43a3a'].forEach((c, k) => box(s, .36, .3, .012, -.85, .3, .2 + k * .06, c, .12)); }
 }
-export function buildStage() { raiseStage(); hub.stageG.updateMatrixWorld(true); hub.solid = []; heights.clear(); hub.beams.clear(); hub.stageG.traverse(o => { let p = o, skip = false; while (p) { if (p === roof || p === rig) skip = true; p = p.parent; } if (o.isMesh && !o.isInstancedMesh && !skip && o !== hub.floorMesh) hub.solid.push(o); }); }
+export function buildStage() { raiseStage(); lighten(); hub.solid = []; heights.clear(); hub.beams.clear(); hub.stageG.traverse(o => { let p = o, skip = false; while (p) { if (p === roof || p === rig) skip = true; p = p.parent; } if (o.isMesh && !o.isInstancedMesh && !skip && o !== hub.floorMesh) hub.solid.push(o); }); }
 function raiseStage() {
   hub.G = plan(hub.S.stage); wipe(hub.stageG); walls = []; const { w, d } = hub.G, { wall, h, rise, gap, rows, step, cloth, back } = hub.S.stage, front = d / 2, backCloth = () => mat(hub.S.stage.clothC), frontCloth = () => mat(hub.S.stage.frontC);
   const add = (geo, m, x, y, z, rx = 0, ry = 0, own = false, to = hub.stageG) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); o.receiveShadow = true; o.userData.own = own; to.add(o); return o; };
