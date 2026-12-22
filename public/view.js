@@ -1,6 +1,6 @@
 /* 화면 그리기, 시점, 캡처 */
 import * as THREE from 'three';
-import { BARS } from './settings.js';
+import { BARS, TURN } from './settings.js';
 import { hub, $, clamp, backFloor, sillY, slope, DECK, hall, inStage, SHOW_SPACE, item, light, spotAt, commit, toast } from './core.js';
 import { view, phone } from './kit.js';
 import { groundAt, settle, buildItems } from './things.js';
@@ -91,7 +91,7 @@ export async function shotAct(a) {
     else if (a === 'shotCopy') { await navigator.clipboard.write([new ClipboardItem({ 'image/png': shot.blob })]); toast('그림을 복사했어요. 채팅에 붙여 넣으세요.'); }
   } catch (e) { if (e?.name !== 'AbortError' && a !== 'shotSend') { console.info(e); toast(a === 'shotSave' ? '저장하지 못했어요. 아래 안내대로 그림에서 바로 저장해 주세요.' : '여기서는 복사가 안 돼요. 그림에서 바로 저장해 주세요.'); } }
 }
-/* 시점 조작. 끌면 서 있는 자리에서 고개만 돌리고(잡은 곳이 마우스를 따라온다), 휠과 두 손가락 벌리기는 가리킨 곳으로 다가간다.
+/* 시점 조작. 끌면 서 있는 자리에서 고개만 돌리고(빠르기는 settings.js의 TURN), 휠과 두 손가락 벌리기는 가리킨 곳으로 다가간다.
    바로 위에서 내려다볼 때는 지도처럼 밀어서 옮긴다. 마우스 오른쪽 버튼은 그 반대로 한다.
    target은 바라보는 곳, probe는 화면의 한 점이 향하는 방향과 거기 있는 물체까지의 거리 */
 const seen = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
@@ -105,9 +105,9 @@ function lookAround(el, probe) {
   const me = { enabled: true, target: new THREE.Vector3(), update: () => hub.cam.lookAt(me.target) };
   const pitch = () => turn.setFromQuaternion(hub.cam.quaternion).x, depthAt = p => clamp(probe(p).far || hub.cam.position.distanceTo(me.target), 1, 40);
   const perPx = () => 2 * Math.tan(hub.cam.fov * Math.PI / 360) / el.clientHeight;
-  // 화면 두 점 사이의 실제 각도만큼 돌려서, 가장자리를 잡아도 잡은 곳이 마우스에서 벗어나지 않는다
+  // 화면 두 점 사이의 실제 각도에 TURN을 곱해서 돌린다. 1이면 잡은 곳이 마우스를 그대로 따라온다
   const angle = (v, side, whole) => Math.atan((v - side - whole / 2) * perPx());
-  const rotate = (a, b) => { const r = el.getBoundingClientRect(), x = pitch(), dx = angle(b.clientX, r.left, r.width) - angle(a.clientX, r.left, r.width), dy = angle(b.clientY, r.top, r.height) - angle(a.clientY, r.top, r.height); turn.x = clamp(x + dy, Math.min(LOW, x), HIGH); turn.y += dx / Math.max(.5, Math.cos(x)); turn.z = 0; const far = hub.cam.position.distanceTo(me.target); me.target.copy(new THREE.Vector3(0, 0, -far).applyEuler(turn).add(hub.cam.position)); draw(); };
+  const rotate = (a, b) => { const r = el.getBoundingClientRect(), x = pitch(), k = b.touch ? TURN.touch : TURN.mouse, dx = k * (angle(b.clientX, r.left, r.width) - angle(a.clientX, r.left, r.width)), dy = k * (angle(b.clientY, r.top, r.height) - angle(a.clientY, r.top, r.height)); turn.x = clamp(x + dy, Math.min(LOW, x), HIGH); turn.y += dx / Math.max(.5, Math.cos(x)); turn.z = 0; const far = hub.cam.position.distanceTo(me.target); me.target.copy(new THREE.Vector3(0, 0, -far).applyEuler(turn).add(hub.cam.position)); draw(); };
   const slide = (dx, dy) => { const k = perPx() * depth; shift(new THREE.Vector3(-dx * k, dy * k, 0).applyQuaternion(hub.cam.quaternion)); };
   // k배 거리가 되도록 가리킨 곳 쪽으로 옮긴다. 바라보는 방향은 그대로다
   const near = (hit, k) => { const go = clamp(hit.far * (1 - k), -6, Math.max(0, hit.far - .4)), y = hub.cam.position.clone(); shift(hit.dir.clone().multiplyScalar(go)); hit.far -= hub.cam.position.distanceTo(y) * Math.sign(go); const f = hub.cam.getWorldDirection(new THREE.Vector3()); me.target.copy(hub.cam.position).addScaledVector(f, clamp(hit.far, 1.5, 40)); };
