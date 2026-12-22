@@ -37,8 +37,9 @@ function act(a, v) {
   else if (a === 'front') { s.front = !!v; what = 'all'; }
   else if (a === 'booth') { s.booth = !!v; what = 'all'; }
   else if (a === 'floorDark') { s.dark = !!v; what = 'all'; }
-  else if (a === 'plainWall') { s.back = PLAN.back; s.cloth = false; what = 'all'; }
-  else if (a === 'plainFloor') { Object.assign(s, { floor: PLAN.floor, paint: PLAN.paint, dark: false }); what = 'all'; }
+  else if (a === 'plainWall') { const k = s.cloth ? 'clothC' : 'back'; s[k] = PLAN[k]; what = 'all'; } // 지금 고른 재료의 처음 색으로: 천은 검은색, 원목은 원목 색
+  else if (a === 'plainFloor') { const k = s.dark ? 'paint' : 'floor'; s[k] = PLAN[k]; what = 'all'; }
+  else if (a === 'plainFront') { s.frontC = PLAN.frontC; what = 'all'; }
   else if (a === 'none') { hub.shelf = item()?.kind === 'person' ? 'cast' : 'things'; choose(null); $('panel').scrollTop = 0; return; }
   else if (a === 'shelf') { hub.shelf = v; $('panel').scrollTop = 0; return renderPanel(); }
   else if (a === 'castN') return setCast(cast.n + +v);

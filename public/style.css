@@ -53,8 +53,8 @@ li b{flex:none}.ok{color:var(--ok)}.bad{color:var(--bad)}#labels .bad{color:#fff
 [hidden]{display:none!important}
 #unlamp{white-space:nowrap;background:#ffd98a;color:#3a1a00;border-color:#ffd98a;font-weight:600}
 /* 조명 모드 켜기/끄기: 두 모드에서 늘 같은 자리에 있다. 꺼지면 어둡고, 켜지면 노랗다 */
-#mode{position:absolute;right:12px;bottom:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;white-space:nowrap;background:#2d1b20f2;color:#fff;border-color:#a98a5c;font-weight:600;z-index:2}#mode b{font-weight:600;color:#d9c3bb}#mode i{width:30px;height:18px;border-radius:9px;background:radial-gradient(circle at 9px 9px,#fff 6px,#0000 6.5px) #80706f}
-#mode[aria-checked=true]{background:#ffd98a;color:#3a1a00;border-color:#ffd98a}#mode[aria-checked=true] b{color:#3a1a00}#mode[aria-checked=true] i{background:radial-gradient(circle at 21px 9px,#fff 6px,#0000 6.5px) #8a4b00}#hint{right:200px}
+#mode{position:absolute;right:12px;bottom:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;white-space:nowrap;background:#2d1b20f2;color:#fff;border-color:#a98a5c;font-weight:600;z-index:2}#mode i{width:30px;height:18px;border-radius:9px;background:radial-gradient(circle at 9px 9px,#fff 6px,#0000 6.5px) #80706f}
+#mode[aria-checked=true]{background:#ffd98a;color:#3a1a00;border-color:#ffd98a}#mode[aria-checked=true] i{background:radial-gradient(circle at 21px 9px,#fff 6px,#0000 6.5px) #8a4b00}#hint{right:165px}
 .put{display:flex;gap:6px;margin:4px 0 8px}.put input{flex:1;min-width:0}.put button{flex:none}
 .plans{list-style:none;margin:8px 0;padding:0}.plans li{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}.plans span{flex:1;min-width:0;overflow-wrap:anywhere}.plans small{display:block;color:var(--sub);opacity:1}.plans button{flex:none}.plans .del{color:#b3202c;border-color:#b3202c}
 
