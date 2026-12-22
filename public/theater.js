@@ -49,13 +49,14 @@ function buildBack(stand, plain, grey) {
   // 조명실 벽: 가운데 창은 뚫려 있고 왼쪽 짝만 유리로 닫혀 있다. 안쪽 면은 따로 세워 방 안에서도 보이게 한다
   const { w: W, h: H } = BOOTH, y0 = sillY(), y1 = y0 + H, X = R.V[0], z0 = R.V[1], hole = (g, m, lo, hi, x) => { panel(g, m, -x, -W / 2, lo, hi); panel(g, m, W / 2, x, lo, hi); panel(g, m, -W / 2, W / 2, lo, y0); panel(g, m, -W / 2, W / 2, y1, hi); }, glass = new THREE.MeshBasicMaterial({ color: '#bcd2d0', transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false });
   const face = stand(Lf.V, R.V, 0, -1), dado = DADO(); panel(face, slat('#d9c69c'), -X, X, -rise, dado); hole(face, grey, dado, h, X); cube(face, X * 2, .1, .06, 0, dado, .02, '#a8743f'); if (h - y1 > .1) part(face, urnd, '#1d1d20', .4, .24, .24, .1, h - .13, .16, .2);
-  unlit = hub.S.stage.booth === false;
-  const f = room([0, z0 + .07], 0, 0); [-1, 1].forEach(s => { box(f, .07, H, .2, s * W / 2, (y0 + y1) / 2, 0, '#9a6a3c'); box(f, W, .07, .2, 0, s < 0 ? y0 : y1, 0, '#9a6a3c'); }); [-W / 2 + .07, .02].forEach(x => box(f, .06, H - .07, .06, x, (y0 + y1) / 2, 0, '#8f989a')); [y0 + .07, y1 - .07].forEach(y => box(f, W / 2, .07, .05, -W / 4, y, 0, '#8f989a')); { const o = panel(f, glass, -W / 2, 0, y0, y1); o.userData.own = true; o.receiveShadow = false; }
+  // 창틀과 살, 유리는 객석 쪽 물건이라 조명실 불을 꺼도 그대로 둔다. 방 안을 보는 테두리 뒷면(3cm)만 방과 함께 어두워진다
+  const f = room([0, z0 + .07], 0, 0), border = (d, z) => [-1, 1].forEach(s => { box(f, .07, H, d, s * W / 2, (y0 + y1) / 2, z, '#9a6a3c'); box(f, W, .07, d, 0, s < 0 ? y0 : y1, z, '#9a6a3c'); }); border(.17, -.015); [-W / 2 + .07, .02].forEach(x => box(f, .06, H - .07, .06, x, (y0 + y1) / 2, 0, '#8f989a')); [y0 + .07, y1 - .07].forEach(y => box(f, W / 2, .07, .05, -W / 4, y, 0, '#8f989a')); { const o = panel(f, glass, -W / 2, 0, y0, y1); o.userData.own = true; o.receiveShadow = false; }
+  unlit = hub.S.stage.booth === false; border(.03, .085);
   // 조명실 안(손으로 그린 평면도와 사진 기준). 오른쪽 비스듬한 벽의 작은 문으로 들어와 뒷벽을 따라 계단을 오른다. 칸막이벽 너머는 창고이고 문은 왼쪽 비스듬한 벽에 있다
   const F = y0 - BOOTH.floor, top = Math.min(h, F + 2.55) - F, wall = lit('#dcdcb4'), carpet = '#5a463e', drop = Y0 - F, off = .16, add2 = (p, u, k) => [p[0] + u[0] * k, p[1] + u[1] * k], len = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
   // 바깥 벽보다 조금 안쪽으로 들인 모서리. A는 양쪽 뒷벽이 만나는 꼭짓점, J는 칸막이벽이 뒷벽에 닿는 곳
   const vr = [X - .06, z0 + off], vl = [-X + .06, z0 + off], cr = R.go(R.C, -off, -off), cl = Lf.go(Lf.C, -off, -off), A = [0, cr[1] - cr[0] * BACK.d[1] / BACK.d[0]], back = [-BACK.d[0], -BACK.d[1]], tj = (() => { const k = Math.SQRT1_2, det = k * -back[1] + back[0] * k, dx = cr[0] - vl[0], dz = cr[1] - vl[1]; return (dx * -back[1] + back[0] * dz) / det; })(), part45 = [Math.SQRT1_2, Math.SQRT1_2], J = add2(vl, part45, tj), nP = [Math.SQRT1_2, -Math.SQRT1_2];
-  const inner = (p, q, n, lo, hi = top, base = F) => { const g = stand(p, q, ...n), l = len(p, q); g.position.y = base; panel(g, lit('#dcdcb4'), -l / 2, l / 2, lo, hi); box(g, l, .1, .02, 0, lo + .05, .01, '#1c1a1a'); return g; }, frame = (p, n) => room(p, F, Math.atan2(...n));
+  const inner = (p, q, n, lo, hi = top, base = F) => { const g = stand(p, q, ...n), l = len(p, q); g.position.y = base; panel(g, lit('#dcdcb4'), -l / 2 - .004, l / 2 + .004, lo, hi); box(g, l, .1, .02, 0, lo + .05, .01, '#1c1a1a'); return g; }, frame = (p, n) => room(p, F, Math.atan2(...n));
   { const g = stand([-X, z0 + .15], [X, z0 + .15], 0, 1); hole(g, wall, F, F + top, X); box(g, W + .2, .05, .16, 0, y0 - .06, .04, '#8d8b84'); }
   const nR = [-BACK.b[0], -BACK.b[1]], nL = [BACK.b[0], -BACK.b[1]]; inner(cr, J, nR, drop);
   // 칸막이벽: 뒤쪽 탁자 자리는 움푹 들어가 있다. 튀어나온 앞쪽 면(N2-vl2)은 뒤쪽 면과 나란하고, 수납장과 음향 장비가 여기에 붙는다
@@ -79,7 +80,8 @@ function buildBack(stand, plain, grey) {
   box(b, .66, .92, .7, 1.4, .46, .45, '#1b1c20'); [-1, 1].forEach(x => box(b, .02, .92, .02, 1.4 + x * .33, .46, .8, '#a9adb1')); box(b, .68, .02, .02, 1.4, .92, .8, '#a9adb1');
   unlit = false;
   // 창고: 칸막이벽 너머. 안에 무엇이 있는지는 몰라서 비워 둔다
-  inner(vl, cl, [BACK.d[0], -BACK.d[1]], 0, top - drop, Y0); inner(cl, A, nL, 0, top - drop, Y0); inner(A, J, nR, 0, top - drop, Y0); inner(vl, J, [-nP[0], -nP[1]], 0, top - drop, Y0); deck([vl, J, A, cl], Y0 + .004, '#7d6a60');
+  // 모서리에서 2cm 못 미치게 해서 불 꺼진 조명실 구석으로 창고 벽이 비치지 않게 한다
+  inner(vl, cl, [BACK.d[0], -BACK.d[1]], 0, top - drop, Y0); inner(cl, A, nL, 0, top - drop, Y0); { const u = [J[0] - A[0], J[1] - A[1]], e = add2(J, u, -.02 / Math.hypot(...u)); inner(A, e, nR, 0, top - drop, Y0); inner(vl, add2(J, part45, -.02), [-nP[0], -nP[1]], 0, top - drop, Y0); } deck([vl, J, A, cl], Y0 + .004, '#7d6a60');
   // 극장 입구: 문 앞 넓은 단에서 둥글게 내려가는 계단. 로컬 x는 문을 보고 섰을 때 오른쪽, z는 바깥쪽
   const n = R.b, at = R.go(R.M, .14, 0), apex = R.go(R.C, .14, -R.C[0] / R.d[0]), L1 = 2.8 + len(at, apex), o = room(at, Y0, Math.atan2(...n)), rug = '#9c7a62', edge = '#40292a', UP = .16, steps = 4;
   const oEnd = R.go(at, 0, 2.8), t = .16, STORE = 1.9, K1 = R.go(R.C, .14, BACK.len + .14 + STORE + t), more = len(oEnd, K1), K0 = (() => { const p = R.go(R.C, .12, 0), nl = Lf.b, dot = v => v[0] * nl[0] + v[1] * nl[1]; return add2(p, R.d, (t - dot([p[0] - Lf.C[0], p[1] - Lf.C[1]])) / dot(R.d)); })(), less = (K0[0] - apex[0]) * R.d[0] + (K0[1] - apex[1]) * R.d[1], out = stand(apex, oEnd, ...n), oy = Y0 - UP * steps, ox = x => x + L1 / 2 - 2.8; // 바깥쪽 벽: 문, 돌무늬 판과 회색 판, 위는 연두색 아래는 갈색
