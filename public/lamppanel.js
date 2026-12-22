@@ -1,8 +1,11 @@
 /* 조명과 디머 메뉴 */
 import { BARS, GEAR, GELS, SCENES } from './settings.js';
-import { hub, esc, BAR_NAMES, CH, chName, GOBOS, SO_LIMIT, SO_MAX, outlet, cue, watt, onCh, load, SWITCHES, isOff, setOff, outOf } from './core.js';
+import { hub, esc, BAR_NAMES, CH, chName, GOBOS, SO_LIMIT, SO_MAX, outlet, cue, watt, onCh, load, SWITCHES, isOff, setOff, outOf, glowOf } from './core.js';
 import { num, fill, rng, txt, btn } from './ui.js';
 
+// 동그란 조명 표시: 밝기에 따라 색과 둘레의 번짐이 달라진다. 슬라이더를 움직이면 paintBulbs가 바로 고쳐 칠한다
+const bulbStyle = (ch, color) => { const k = glowOf(ch ? outOf(cue(), ch) : 0); return `--c:${color};--k:${Math.round(k * 100)}%;--r:${(k * 16).toFixed(1)}px`; }, bulb = (ch, color) => `<i class="bulb" data-ch="${ch || ''}" data-gel="${color}" style="${bulbStyle(ch, color)}"></i>`;
+export const paintBulbs = () => document.querySelectorAll('#panel .bulb').forEach(e => { e.style.cssText = bulbStyle(e.dataset.ch, e.dataset.gel); });
 const swatch = l => { const own = GELS.some(g => g[1] === l.color); return `<div class="gels">${GELS.map(([t, c]) => `<button data-a="gel" data-v="${c}" aria-label="${t}" title="${t}" aria-pressed="${l.color === c}" style="--c:${c}"></button>`).join('')}<label class="any${own ? '' : ' on'}" title="다른 색" style="--c:${own ? 'conic-gradient(#ff5a4a,#ffd84a,#4fd06a,#4aa8ff,#a45cff,#ff5a4a)' : l.color}"><input type="color" id="light-color" data-p="light.color" value="${l.color}" aria-label="다른 색 고르기"></label></div>`; };
 function warn(l) { const w = []; if (!l.ch) w.push('채널이 없어서 켜지지 않아요.'); if (l.bar === 2 && l.ch[0] === 'M') w.push('3번 바튼은 메인 디머로 켤 수 없어요. 소디머 채널을 골라 주세요.'); return w.map(x => `<p class="bad">${x}</p>`).join(''); }
 // 접어 두는 칸: 펼친 상태를 기억해서 화면을 다시 그려도 그대로 둔다
@@ -12,16 +15,17 @@ const CAUTION = '<p class="note care">실제 밝기와 퍼지는 정도는 화�
 export const lampOrder = () => [...hub.S.rig].sort((p, q) => p.bar - q.bar || p.x - q.x), sideText = x => Math.abs(x) < .05 ? '가운데' : `${x < 0 ? '왼쪽' : '오른쪽'} ${Math.abs(x).toFixed(1)}m`;
 hub.adding = false, hub.editing = false; // 조명 고르기 칸과 장면 고치기 칸을 펼쳤는지
 export function rigPanel() {
-  const c = cue(), row = q => { const v = Math.round(q.ch ? outOf(c, q.ch) : 0); return `<li><button data-a="light" data-v="${q.id}"><i style="--c:${q.color}" class="${v ? 'lit' : ''}"></i><span>${esc(q.name)}<small>${sideText(q.x)} · <em class="${q.ch ? '' : 'bad'}">${chName(q.ch)}</em></small></span><b>${v ? v + '%' : '꺼짐'}</b></button></li>`; };
+  const c = cue(), row = q => { const v = Math.round(q.ch ? outOf(c, q.ch) : 0); return `<li><button data-a="light" data-v="${q.id}">${bulb(q.ch, q.color)}<span>${esc(q.name)}<small>${sideText(q.x)} · <em class="${q.ch ? '' : 'bad'}">${chName(q.ch)}</em></small></span><b class="${v ? 'lit' : ''}">${v ? v + '%' : '꺼짐'}</b></button></li>`; };
   return `<button data-a="adding" data-v="${hub.adding ? '' : 1}" class="wide" aria-expanded="${hub.adding}">${hub.adding ? '닫기' : '조명 달기'}</button>${hub.adding ? `<div class="gear">${Object.entries(GEAR).map(([k, g]) => btn(`${g[0].replace(/ \(.*/, '')}<small>${g[1]}W</small>`, 'lightAdd', k)).join('')}</div><p class="note">2번 바튼에 달려요. 단 뒤에 끌어서 옮길 수 있어요.</p>` : ''}
     <p class="now">‘${esc(c.name)}’ 장면의 밝기예요.</p>${hub.S.rig.length ? BAR_NAMES.map((b, k) => { const a = lampOrder().filter(q => q.bar === k); return a.length ? `<h2>${b.replace(/ \((.*)\)/, '<small>$1</small>')}</h2><ul class="pick">${a.map(row).join('')}</ul>` : ''; }).join('') : '<p class="note">아직 달린 조명이 없어요. 위에서 하나 고르거나, 아래 ‘한꺼번에 바꾸기’에서 기본 조명을 달아 보세요.</p>'}
     <div class="folds">${fold('all', '한꺼번에 바꾸기', `<div class="row">${btn('기본 조명 달기', 'rigBasic')}${btn('모두 떼기', 'rigClear')}${btn('설치 목록 복사', 'rigList')}</div><p class="note">기본 조명은 무대를 여섯 구역으로 나눠 비춰요. 장면도 예시로 바뀌지만 ‘되돌리기’로 돌아올 수 있어요.</p><textarea id="sheet" rows="6" aria-label="설치 목록" readonly hidden></textarea>`)}${fold('view', '보기 설정', viewOptions())}</div>${CAUTION}`; }
 export function lampPanel(l) {
   const g = GEAR[l.type], half = l.bar < 3 ? BARS[l.bar][1] / 2 : 9, c = cue(), mates = l.ch ? onCh(l.ch).length - 1 : 0, all = lampOrder(), at = all.indexOf(l) + 1, v = l.ch ? c.lv[l.ch] || 0 : 0;
   return `<div class="top">${btn('목록', 'light', '', 'class="back"')}<span>${at} / ${all.length}</span>${btn('이전', 'lampStep', -1, 'aria-label="이전 조명"')}${btn('다음', 'lampStep', 1, 'aria-label="다음 조명"')}</div>
-    <div class="who"><i style="--c:${l.color}" class="lit"></i><div><h2>${esc(l.name)}</h2><p>${g[0]} ${g[1]}W · ${BAR_NAMES[l.bar].replace(/ \(.*/, '')} ${sideText(l.x)}</p></div></div>${warn(l)}
+    <div class="who">${bulb(l.ch, l.color)}<div><h2>${esc(l.name)}</h2><p>${g[0]} ${g[1]}W · ${BAR_NAMES[l.bar].replace(/ \(.*/, '')} ${sideText(l.x)}</p></div></div>${warn(l)}
     ${l.ch ? `<h3>밝기<small>‘${esc(c.name)}’ 장면</small></h3>` + fader(chName(l.ch), isOff(c, l.ch) ? '꺼져 있어요' : '누르면 꺼져요', 'lv.' + l.ch, v, []) + (mates ? `<p class="note">${chName(l.ch)}에 함께 꽂힌 조명 ${mates}대도 같이 바뀌어요.</p>` : '') + (!outOf(c, l.ch) && hub.solo ? `<p class="note">이 장면에서는 꺼져 있어서 ${v ? '맞춰 둔 밝기' : '80%'}로 미리 보여 드려요.</p>` : '') : ''}
-    <h3>색</h3>${swatch(l)}${l.type === 'par' ? '' : rng('빛 넓이<small>좁을수록 진하고 넓을수록 연해요</small>', 'light.angle', g[2], g[3], l.angle, '°')}
+    ${l.type === 'par' ? '' : rng('빛 넓이<small>좁을수록 진하고 넓을수록 연해요</small>', 'light.angle', g[2], g[3], l.angle, '°')}
+    <h3>색</h3>${swatch(l)}
     <div class="acts">${btn('조명 시점', 'lightSee')}${btn('복제', 'lightCopy')}${btn('떼기', 'lightDel')}</div>
     <div class="folds">${fold('aim', '위치와 방향', `<p class="note">화면에서 조명을 끌면 바튼을 따라 움직이고, 바닥의 분홍 동그라미를 끌면 비추는 곳이 바뀌어요.</p>${rng('좌우 위치', 'light.x', -half, half, l.x, 'm')}${l.bar === 3 ? rng('앞뒤 위치', 'light.z', -hub.G.d / 2, 12, l.z, 'm') + rng('높이', 'light.y', .1, 3.5, l.y, 'm') : ''}${rng('비추는 곳 좌우', 'light.tx', -hub.G.w / 2, hub.G.w / 2, l.tx, 'm')}${rng('비추는 곳 앞뒤', 'light.tz', -hub.G.d / 2, hub.G.d / 2, l.tz, 'm')}`)}
     ${l.type === 'ellip' ? fold('cut', '빛 모양', `<label>고보 (은박지 모양)<select id="light-gobo" data-p="light.gobo">${Object.entries(GOBOS).map(([k, t]) => `<option value="${k}" ${k === l.gobo ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${rng('왼쪽 깎기', 'light.cl', 0, 90, l.cl, '%')}${rng('오른쪽 깎기', 'light.cr', 0, 90, l.cr, '%')}${rng('위쪽 깎기', 'light.ct', 0, 90, l.ct, '%')}${rng('아래쪽 깎기', 'light.cb', 0, 90, l.cb, '%')}<p class="note">무대에 비친 모양이 기준이에요. 실제 엘립은 반대로 움직여서, 왼쪽을 깎으려면 오른쪽 셔터를 넣어요.</p>`) : ''}
@@ -31,7 +35,7 @@ export const watts = c => { const a = load(c, 'S'); return a > SO_MAX ? '<span c
 // 퍼센트 숫자는 눌러서 직접 적을 수 있다. 엔터나 바깥을 누르면 적용된다
 const pct = (path, v, label) => `<label class="pct"><input type="number" inputmode="numeric" id="${path.replace('.', '-')}-n" data-p="${path}" min="0" max="100" step="1" value="${Math.round(v)}" aria-label="${label} 밝기 퍼센트">%</label>`;
 // 디머 한 줄: 이름은 켜고 끄는 스위치이고, 꺼도 옆 슬라이더의 밝기는 그대로 남는다
-const fader = (label, more, path, v, dots) => { const k = path.split('.')[1], on = !isOff(cue(), k); return `<div class="fader ${on ? '' : 'off'}"><div>${btn(label, 'dim', k, `class="sw" id="sw-${k}" aria-pressed="${on}" title="${on ? '끄기' : '켜기'}"`)}<small>${dots.map(d => `<i style="--c:${d}"></i>`).join('')}${more}</small></div><input type="range" id="${path.replace('.', '-')}" data-p="${path}" data-u="%" min="0" max="100" step="1" value="${v}" aria-label="${label} 밝기" style="--v:${fill(v, 0, 100)}">${pct(path, v, label)}</div>`; };
+const fader = (label, more, path, v, dots) => { const k = path.split('.')[1], on = !isOff(cue(), k); return `<div class="fader ${on ? '' : 'off'}"><div>${btn(label, 'dim', k, `class="sw" id="sw-${k}" aria-pressed="${on}" title="${on ? '끄기' : '켜기'}"`)}<small>${dots.map(d => bulb(k, d)).join('')}${more}</small></div><input type="range" id="${path.replace('.', '-')}" data-p="${path}" data-u="%" min="0" max="100" step="1" value="${v}" aria-label="${label} 밝기" style="--v:${fill(v, 0, 100)}">${pct(path, v, label)}</div>`; };
 const chFaders = (c, more = a => a.length > 1 ? `${esc(a[0].name)} 외 ${a.length - 1}대` : esc(a[0].name), kind = '') => CH.filter(q => q.startsWith(kind) && onCh(q).length).map(q => { const a = onCh(q); return fader(chName(q), more(a), 'lv.' + q, c.lv[q] || 0, [...new Set(a.map(l => l.color))].slice(0, 3)); }).join('') || (kind ? '' : '<p class="note">채널에 연결된 조명이 없어요. ‘조명’에서 먼저 달아 주세요.</p>');
 // 디머: 조명 모드에 들어가지 않고 지금 장면의 밝기만 조절한다. 조명 모드의 장면 밝기와 같은 값이다
 const whereLit = a => { const at = l => (l.tz < -.55 ? '뒤 ' : '') + (l.tx < -.9 ? '왼쪽' : l.tx > .9 ? '오른쪽' : '중앙'), w = [...new Set(a.map(at))]; return `${w.length > 2 ? '여러 곳' : w.join(', ')} · ${a.length}대`; };

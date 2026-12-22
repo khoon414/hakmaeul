@@ -36,6 +36,8 @@ export const olderRig = () => [ // 기본서 2쪽처럼 앞 구역 1·2·3은 �
 export const SWITCHES = ['work', ...CH], isOff = (c, k) => !!c.off?.includes(k), offOf = l => { const off = Array.isArray(l) ? SWITCHES.filter(k => l.includes(k)) : []; return off.length ? { off } : {}; };
 export const setOff = (c, l) => { delete c.off; Object.assign(c, offOf(l)); }, flip = (c, k, on = isOff(c, k)) => setOff(c, on ? (c.off || []).filter(q => q !== k) : [...(c.off || []), k]);
 // 스위치까지 따진, 실제로 나오는 밝기
+// 조명의 밝기(%)를 화면 표시에 쓰는 0~1 값으로 바꾼다. 꺼짐은 0이고, 1%라도 켜져 있으면 꺼진 것과 구별되게 .18부터 시작한다
+export const glowOf = v => v > 0 ? .18 + .82 * Math.min(v, 100) / 100 : 0;
 export const outOf = (c, k) => isOff(c, k) ? 0 : (k === 'work' ? c.work : c.lv[k]) || 0, outAll = c => ({ work: outOf(c, 'work'), lv: Object.fromEntries(CH.map(k => [k, outOf(c, k)])) });
 export const mkScene = (name, work, lv, fade = 2) => ({ id: uid(), name, work, fade, lv });
 export const basicScenes = () => SCENES.map(([name, work, lv, fade]) => mkScene(name, work, { ...lv }, fade));

@@ -1,7 +1,7 @@
 /* 조명과 디머 계산, 빛줄기 */
 import * as THREE from 'three';
 import { GEAR, HAZE } from './settings.js';
-import { hub, clamp, fmt, CH, inStage, SHOW_SPACE, cue, outOf, outAll, item, light, spotAt, poly, sides } from './core.js';
+import { hub, clamp, fmt, CH, inStage, SHOW_SPACE, cue, outOf, glowOf, outAll, item, light, spotAt, poly, sides } from './core.js';
 import { phone, ucyl, ink, LAMPBLACK, part, lampBody, wipe } from './kit.js';
 import { firstHit, edge, airMesh, flareMesh } from './haze.js';
 import { soft, room, spot, cast } from './shadow.js';
@@ -17,6 +17,8 @@ function shutter(l) { // 엘립의 셔터와 고보를 빛 모양 그림으로 �
   g.fillStyle = '#000'; const q = v => v / 100 * N; g.fillRect(0, 0, q(l.cl), N); g.fillRect(N - q(l.cr), 0, N, N); g.fillRect(0, 0, N, q(l.ct)); g.fillRect(0, N - q(l.cb), N, N);
   const tx = new THREE.CanvasTexture(k); tx.colorSpace = THREE.SRGBColorSpace; tx.generateMipmaps = false; tx.minFilter = THREE.LinearFilter; if (maps.size > 40) { maps.forEach(m => m.dispose()); maps.clear(); } maps.set(key, tx); return tx; }
 const BRIGHT = .075, power = (l, v) => { const g = GEAR[l.type], c = a => 1 - Math.cos(a * Math.PI / 180); return g[1] * g[6] * BRIGHT * c(24) / c(l.angle) * (v / 100) ** 1.4; }; // 같은 밝기라면 나오는 빛의 양이 같다: 좁히면 한곳에 모여 진해지고, 넓히면 퍼진 만큼 연해진다
+// 번호 상자: 맞춰 둔 밝기가 셀수록 흰색에 가깝다. 숫자는 어두운 상자에서 흰색, 밝은 상자에서 진한 색이라 늘 읽힌다
+const boxOf = v => { const k = glowOf(v), m = (a, b) => Math.round(a + (b - a) * k); return { bg: `rgb(${m(38, 255)},${m(28, 255)},${m(33, 255)})`, ink: k > .37 ? '#2a0610' : '#fff' }; };
 export let lamps = [], lightTags = [];
 // 조명 모드에서 조명을 하나 고르면 그 조명만 밝게, 나머지와 작업등은 어둡게 보여 준다. 저장된 장면의 밝기는 바꾸지 않는다
 hub.solo = true; const alone = () => hub.solo && hub.tab === 'light' && !!light(), workNow = () => (alone() ? Math.min(hub.shown.work, 5) : hub.shown.work) / 100 * 3;
@@ -42,7 +44,7 @@ export function buildLights(keep) {
     q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, X.clone().cross(Y))); f.position.copy(from);
     lampBody(f, l.type, () => ink(l.id === hub.selL ? '#ff4f80' : LAMPBLACK), new THREE.MeshBasicMaterial({ color: on ? l.color : '#2a2c31' }), q, Math.atan2(-X.z, X.x), l.bar === 3).userData.own = true; f.traverse(o => { o.userData.light = l.id; }); hub.lightsG.add(f);
     if (l.bar === 3) { const st = new THREE.Group(), base = Math.abs(l.x) < hub.G.w / 2 && inStage([l.x, l.z]) ? 0 : -hub.S.stage.rise; part(st, ucyl, '#2b2b30', .035, l.y - base, .035, l.x, (l.y + base) / 2, l.z); part(st, ucyl, '#2b2b30', .5, .03, .5, l.x, base + .015, l.z); st.traverse(o => o.castShadow = false); hub.lightsG.add(st); }
-    if (hub.tab !== 'light') return; lightTags.push({ id: l.id, p: from.clone().add(new THREE.Vector3(0, .3, 0)), t: l.ch ? l.ch[0] === 'M' ? l.ch[1] : '소' + l.ch[1] : '?', c: (l.ch ? l.ch[0] === 'M' ? 'main' : 'so' : 'bad') + (l.id === hub.selL ? ' pick' : '') });
+    if (hub.tab !== 'light') return; lightTags.push({ id: l.id, p: from.clone().add(new THREE.Vector3(0, .3, 0)), t: l.ch ? l.ch[0] === 'M' ? l.ch[1] : '소' + l.ch[1] : '?', ...boxOf(l.ch ? outOf(c, l.ch) : 0), c: 'main' + (l.id === hub.selL ? ' pick' : '') });
     if (l.id === hub.selL) { const g = new THREE.Group(), o = new THREE.Mesh(new THREE.RingGeometry(.16, .24, 32), new THREE.MeshBasicMaterial({ color: '#ff4d7a', depthTest: false, transparent: true })), d = new THREE.Mesh(new THREE.CircleGeometry(.4, 20), new THREE.MeshBasicMaterial({ color: '#ff4d7a', depthTest: false, transparent: true, opacity: .25 })); { const c = firstHit(from, dir); if (c && !inStage([l.tx, l.tz]) && c.up) g.position.copy(c.p).setY(c.p.y + .02); else g.position.set(l.tx, .02, l.tz); } [o, d].forEach(m => { m.rotation.x = -Math.PI / 2; m.renderOrder = 6; m.userData = { own: true, aim: l.id }; g.add(m); }); hub.lightsG.add(g); } });
 }
 export function goScene(id) { // 다음 장면으로 넘어가는 모습을 정한 시간만큼 보여 준다
