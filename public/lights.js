@@ -1,4 +1,4 @@
-/* 조명과 디머 계산, 빛줄기 */
+/* 조명과 디머 계산 */
 import * as THREE from 'three';
 import { GEAR, HAZE } from './settings.js';
 import { hub, clamp, fmt, CH, inStage, SHOW_SPACE, cue, outOf, glowOf, outAll, item, light, spotAt, poly, sides } from './core.js';
@@ -23,7 +23,7 @@ export let lamps = [], lightTags = [];
 // 조명 모드에서 조명을 하나 고르면 그 조명만 밝게, 나머지와 작업등은 어둡게 보여 준다. 저장된 장면의 밝기는 바꾸지 않는다
 hub.solo = true; const alone = () => hub.solo && hub.tab === 'light' && !!light(), workNow = () => (alone() ? Math.min(hub.shown.work, 5) : hub.shown.work) / 100 * 3;
 export const level = l => { const v = l.ch ? hub.shown.lv[l.ch] || 0 : 0; return !alone() ? v : l.id === hub.selL ? v || cue().lv[l.ch] || 80 : v * .12; };
-let air = []; // 디머가 바뀌면 함께 밝기를 바꿀 빛줄기와 번짐
+let air = []; // 디머가 바뀌면 함께 밝기를 바꿀 렌즈 번짐
 const glow = l => Math.sqrt(clamp(level(l), 0, 100) / 100);
 export function buildLights(keep) {
   wipe(hub.lightsG); lamps = []; lightTags = []; air = []; const c = cue(); if (!keep) { hub.fading = 0; hub.shown = outAll(c); } hub.hemi.intensity = workNow();
@@ -31,11 +31,10 @@ export function buildLights(keep) {
   const live = hub.S.rig.filter(lit).sort((a, b) => shape(b) - shape(a) || power(b, lit(b)) - power(a, lit(a))).slice(0, 16), mapMax = phone ? 2 : 4, real = soft(), max = hub.lite ? 0 : phone ? 1 : real ? 16 : 4; let sh = 0, left = room();
   live.forEach((l, k) => { const r = edge(l), s = spot(k), m = shutter(l); s.color.set(l.color); s.intensity = power(l, level(l)) * r.k; s.angle = r.a; s.penumbra = r.soft; s.position.set(...spotAt(l)); s.target.position.set(l.tx, l.ty, l.tz);
     if (sh < (m ? mapMax : max) && left >= (m ? 2 : 1)) { sh++; left -= m ? 2 : 1; cast(s, l, m); } hub.lightsG.add(s, s.target); lamps.push([l, s, r.k]); });
-  // 빛 효과. 보통 화면에서는 켜진 조명 모두, 휴대폰에서는 가장 센 몇 개만. 조명 모드에서는 고른 조명의 빛줄기를 꺼져 있어도 보여 준다
-  const rigOn = hub.tab === 'light' && hub.showGuides, haze = hub.fx && !hub.lite && !hub.thin, some = haze ? live.slice().sort((a, b) => power(b, lit(b)) - power(a, lit(a))).slice(0, phone ? HAZE.phone : 16) : rigOn ? live.slice() : [], me = rigOn && light(), crowd = Math.min(1, (3 / (some.length || 1)) ** .7), dim = haze ? 1 : .5, flares = new THREE.Group();
-  if (me && !some.includes(me)) some.push(me);
-  some.forEach((l, k) => { const from = new THREE.Vector3(...spotAt(l)), dir = new THREE.Vector3(l.tx, l.ty, l.tz).sub(from).normalize(), ray = airMesh(k, l, from, dir, l.angle * Math.PI / 180); ray.o.userData.air = true; hub.lightsG.add(ray.o); air.push(() => ray.set(l === me ? Math.max(1.2, glow(l)) : glow(l) * crowd * dim));
-    if (haze && hub.showGuides) { const f = flareMesh(k, l, from, dir); flares.add(f.o); air.push(() => f.set(glow(l))); } });
+  // 렌즈 번짐: 켜진 조명에, 휴대폰에서는 가장 센 몇 개에만. 빛줄기는 뿌옇고 느려서 그리지 않고, 조명 모드에서 고른 조명 하나만 어디를 비추는지 알 수 있게 옅게 보여 준다
+  const me = hub.tab === 'light' && hub.showGuides && light(), flares = new THREE.Group(), line = l => { const from = new THREE.Vector3(...spotAt(l)); return [from, new THREE.Vector3(l.tx, l.ty, l.tz).sub(from).normalize()]; };
+  if (me) { const ray = airMesh(0, me, ...line(me), me.angle * Math.PI / 180); ray.o.userData.air = true; ray.set(.6); hub.lightsG.add(ray.o); }
+  if (hub.fx && !hub.lite && hub.showGuides) live.slice().sort((a, b) => power(b, lit(b)) - power(a, lit(a))).slice(0, phone ? HAZE.phone : 16).forEach((l, k) => { const f = flareMesh(k, l, ...line(l)); flares.add(f.o); air.push(() => f.set(glow(l))); });
   hub.lightsG.add(flares); air.forEach(f => f());
   if (!hub.showGuides) return;
   hub.S.rig.forEach(l => { const from = new THREE.Vector3(...spotAt(l)), to = new THREE.Vector3(l.tx, l.ty, l.tz), dir = to.clone().sub(from).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir), on = lit(l);
