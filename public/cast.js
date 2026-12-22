@@ -46,7 +46,7 @@ export const wearDots = i => `<div class="wear">${WEAR.map(([t, a, b], k) => `<b
 export const castPanel = () => { const all = people(), now = team()[0]?.team, top = now ? most(now) : MAXCAST; return `<div class="count"><h2 id="cast-t">몇 명</h2>${btn('−', 'castN', -1, `aria-label="한 명 줄이기" ${cast.n > 1 ? '' : 'disabled'}`)}<output id="cast-n">${cast.n}</output>${btn('+', 'castN', 1, `aria-label="한 명 늘리기" ${cast.n < top ? '' : 'disabled'}`)}</div><input type="range" id="cast-range" aria-labelledby="cast-t" min="1" max="${top}" value="${cast.n}">
     <div class="pair">${[['mix', '섞어서'], ['m', '남자만'], ['f', '여자만']].map(([k, t]) => btn(t, 'castMix', k, `aria-pressed="${cast.mix === k}"`)).join('')}</div>
     <h2>대형</h2><div class="forms">${Object.entries(FORMS).map(([k, [t]]) => `<button data-a="form" data-v="${k}" aria-pressed="${now === k}"><svg viewBox="0 0 50 34" aria-hidden="true">${DOTS[k].map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3"/>`).join('')}</svg>${t}<small>최대 ${most(k)}명</small></button>`).join('')}</div>
-    <h2>한 명씩 놓기</h2><div class="cast">${hub.thing('person:m')}${hub.thing('person:f')}</div><p class="note">배우는 끌어서 객석과 통로로도 옮길 수 있어요.</p>${all.length ? `<div class="foot"><p class="note">배우 ${all.length}명</p>${btn('배우 모두 치우기', 'castClear', '', 'class="quiet"')}</div>` : ''}`; };
+    <h2>한 명씩 놓기</h2><div class="cast">${hub.thing('person:m')}${hub.thing('person:f')}</div><p class="note">배우는 끌어서 객석과 통로로도 옮길 수 있어요.</p><div class="foot"><p class="note">${all.length ? `놓은 배우 ${all.length}명` : '아직 배우가 없어요.'}</p>${btn('배우 모두 삭제', 'castClear', '', all.length ? '' : 'disabled')}</div>`; };
 
 export { cast };
 Object.assign(hub, { FORMS, wearDots });
