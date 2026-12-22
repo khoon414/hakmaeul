@@ -60,7 +60,7 @@ function act(a, v) {
   else if (a === 'dim') flip(c, v);
   else if (a === 'light') { hub.selL = hub.selL === v || !v ? null : v; $('panel').scrollTop = 0; }
   else if (a === 'lightAdd' || a === 'lightCopy' && light()) { if (hub.S.rig.length >= MAXL) return toast(`조명은 ${MAXL}대까지 달 수 있어요.`); const o = light(), taken = hub.S.rig.filter(q => q.bar === 1).map(q => q.x); let x = 0; for (let k = 0; k < 40; k++) { x = Math.ceil(k / 2) * .45 * (k % 2 ? -1 : 1); if (Math.abs(x) < BARS[1][1] / 2 && taken.every(q => Math.abs(q - x) > .4)) break; } const l = a === 'lightCopy' ? { ...o, id: uid(), x: +clamp(o.x + (o.x > 3.5 ? -.5 : .5), -9, 9).toFixed(2) } : lt(v, 1, +x.toFixed(2), +(x * .7).toFixed(2), .8); hub.S.rig.push(l); hub.selL = l.id; if (l.ch && !outOf(c, l.ch)) { flip(c, l.ch, true); c.lv[l.ch] ||= 80; toast(`${chName(l.ch)}을 ${Math.round(c.lv[l.ch])}%로 켰어요.`); } $('panel').scrollTop = 0; }
-  else if (a === 'lightSee') { const f = hub.follow; hub.follow = true; showLight(); hub.follow = f; return; }
+  else if (a === 'lightSee') return showLight(true);
   else if (a === 'lightDel') { hub.S.rig = hub.S.rig.filter(l => l.id !== hub.selL); hub.selL = null; }
   else if (a === 'gel' && light()) light().color = v;
   else if (a === 'rigBasic') { hub.S.rig = basicRig(); hub.S.scenes = basicScenes(); hub.S.scene = hub.S.scenes[0].id; hub.selL = null; }

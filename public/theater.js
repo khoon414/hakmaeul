@@ -70,8 +70,8 @@ function buildBack(stand, plain, grey) {
   const b = room([0, z0 + .15], F, 0), rk = frame(add2(add2(vl2, part45, .7), nP, .33), part45), tb = frame(add2(J, part45, -.85), nP);
   // 음향 장비: 창 왼쪽 구석에 옆면을 칸막이벽에 붙이고 방 안쪽을 본다. 창 오른쪽 검은 장비(0.92m)보다 살짝 높다
   box(rk, .56, 1.04, .56, 0, .52, .3, '#6b7074'); box(rk, .47, .88, .02, 0, .5, .585, '#17181b'); [.3, .44, .58, .72, .86].forEach(y => box(rk, .46, .012, .02, 0, y, .595, '#6d7378')); for (let k = 0; k < 9; k++) box(rk, .012, .05, .01, -.18 + k * .045, .51, .6, '#cfd2d4'); glow(rk, '#3fd0c0', .1, .025, .02, -.1, .2, .605); box(rk, .34, .08, .3, .04, 1.08, .26, '#24262a');
-  // 계단 난간 옆에 있는 오디오 장비 두 개. 천장에 거의 닿는다(천장까지 6cm). 선반은 17cm마다, 표시등은 셋마다 하나씩 둔다
-  { const g = frame(R.go(cr, -well - .08, 0), nR), H = top - .06, rows = Math.floor((H - .4) / .17); [.42, 1.02].forEach(x => { box(g, .57, H, .6, x, H / 2, .32, '#2a2c30'); box(g, .48, H - .13, .02, x, H / 2 + .015, .625, '#131417'); [-1, 1].forEach(k => box(g, .02, H, .02, x + k * .275, H / 2, .625, '#a9adb1'));
+  // 계단 난간 옆에 있는 오디오 장비 두 대. 높이는 천장까지의 80%쯤이다. 선반은 17cm마다, 표시등은 셋마다 하나씩 둔다
+  { const g = frame(R.go(cr, -well - .08, 0), nR), H = (top - .06) * .8, rows = Math.floor((H - .4) / .17); [.42, 1.02].forEach(x => { box(g, .57, H, .6, x, H / 2, .32, '#2a2c30'); box(g, .48, H - .13, .02, x, H / 2 + .015, .625, '#131417'); [-1, 1].forEach(k => box(g, .02, H, .02, x + k * .275, H / 2, .625, '#a9adb1'));
     for (let k = 0; k <= rows; k++) { const y = .25 + k * .17; box(g, .47, .014, .02, x, y, .635, '#62676c'); if (k % 3 === 1) glow(g, k % 2 ? '#4fd07a' : '#e0533a', .02, .02, .01, x - .19, y + .085, .64); } }); }
   box(tb, 1.4, .04, .55, 0, .76, .3, '#24211f'); [-1, 1].forEach(z => [-1, 1].forEach(x => box(tb, .04, .74, .04, x * .66, .37, .3 + z * .24, '#1a1a1c')));
   box(b, 1.2, .05, .8, .25, .74, .46, '#c79a68'); [-.55, .55].forEach(x => box(b, .04, .72, .7, .25 + x, .36, .46, '#26262a'));
@@ -160,7 +160,8 @@ function raiseStage() {
   roof = new THREE.Group(); hub.stageG.add(roof); const Dz = P[3][1];
   add(new THREE.ShapeGeometry(shp([P[0], P[1], P[2], P[3], P[L - 3], P[L - 2], P[L - 1]])), new THREE.MeshLambertMaterial({ color: '#1b191b', side: THREE.DoubleSide }), 0, h, 0, -Math.PI / 2, 0, true, roof);
   add(new THREE.ShapeGeometry(shp([P[1], ...hallLine(1), ...hallLine(-1).reverse(), P[L - 1]])), new THREE.MeshLambertMaterial({ color: '#cfc6bd', side: THREE.DoubleSide }), 0, h + .02, 0, -Math.PI / 2, 0, true, roof);
-  { const F = sillY() - BOOTH.floor, H = hall(1), L = hall(-1), A = [0, H.C[1] - H.C[0] * H.d[1] / H.d[0]], s = add(new THREE.PlaneGeometry(2.4, 1.9), lit('#e4e2d2'), ...(p => [p[0], backFloor() + Math.min(h - backFloor(), 2.6), p[1]])(H.go(H.P, (hub.S.stage.deep - .15) / 2, 1.09)), 0, 0, false, roof); s.rotation.set(Math.PI / 2, 0, -Math.atan2(...H.d)); s.receiveShadow = false;
+  // 조명창고 천장(s)은 방 너비에 맞춘다. 조금만 넓거나 비켜 있어도 객석 뒤쪽 벽 모서리를 뚫고 나온다
+  { const F = sillY() - BOOTH.floor, H = hall(1), L = hall(-1), A = [0, H.C[1] - H.C[0] * H.d[1] / H.d[0]], wl = Math.hypot(H.Q[0] - H.P[0], H.Q[1] - H.P[1]), s = add(new THREE.PlaneGeometry(Math.min(2.4, wl - .06), 1.9), lit('#e4e2d2'), ...(p => [p[0], backFloor() + Math.min(h - backFloor(), 2.6), p[1]])(H.go(H.P, wl / 2, 1.09)), 0, 0, false, roof); s.rotation.set(Math.PI / 2, 0, -Math.atan2(...H.d)); s.receiveShadow = false;
     unlit = hub.S.stage.booth === false; add(new THREE.ShapeGeometry(shp([H.V, H.C, A, L.C, L.V])), lit('#e4e2d2'), 0, Math.min(h, F + 2.55) - .01, 0, -Math.PI / 2, 0, false, roof).receiveShadow = false; unlit = false; }
   for (let z = -front + 1; z < Dz; z += .9) cube(roof, (z + front) * hub.G.sn / hub.G.cs * 1.9, .1, .06, 0, h - .06, z, '#0e0d0f');
   add(drape(w - .05, .5, Math.round(w * 3.2)), mat('#7c1230'), 0, h - .25, Dz + .06, 0, 0, false, roof);

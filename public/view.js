@@ -59,10 +59,15 @@ function lampView(l) {
 const rigView = () => { const y = hub.S.stage.lamp + .4, pts = [...hub.G.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), ...BARS.flatMap(([z, len]) => [-1, 1].map(s => new THREE.Vector3(s * len / 2, y, z - hub.G.d / 2)))]; return frameUp(pts, compass(0, .5)); };
 // 조명을 고르면 그 조명 뒤로 가고(보던 시점은 before에 적어 둔다), 고른 것을 풀면 보던 시점으로 돌아온다
 let before = null, going = null;
-export function showLight() {
-  if (hub.tab !== 'light' || !hub.cam) return; const l = light(); if (!l && hub.camName === 'lamp') return unlamp(); if (!hub.follow) return;
+// '조명 시점' 버튼: 조명을 다는 사람처럼 그 조명 자리에서 비추는 쪽을 그대로 본다. 몸체와 옆 조명이 가리지 않게 렌즈 바로 앞에 눈을 두고, 빛이 닿는 원이 화면에 다 들어오게 한다
+function eyeView(l) {
+  const from = new THREE.Vector3(...spotAt(l)), to = new THREE.Vector3(l.tx, l.ty, l.tz), pos = from.clone().addScaledVector(to.clone().sub(from).normalize(), .4);
+  return { pos, target: to, fov: clamp(Math.atan(Math.tan(l.angle * Math.PI / 180) * 1.25 / Math.min(1, hub.cam.aspect)) * 360 / Math.PI, 40, 85) };
+}
+export function showLight(eye) {
+  if (hub.tab !== 'light' || !hub.cam) return; const l = light(); if (!l && hub.camName === 'lamp') return unlamp(); if (!hub.follow && !eye) return;
   if (l && hub.camName !== 'lamp') before = { camName: hub.camName, mark: marked, ...(moving ? going : { pos: hub.cam.position.clone(), target: hub.ctl.target.clone(), fov: hub.cam.fov }) };
-  const v = l ? lampView(l) : rigView(); hub.camName = l ? 'lamp' : 'light'; $('unlamp').hidden = !l; glide(v.pos, v.target, v.fov || FOV);
+  const v = !l ? rigView() : eye === true ? eyeView(l) : lampView(l); hub.camName = l ? 'lamp' : 'light'; $('unlamp').hidden = !l; glide(v.pos, v.target, v.fov || FOV);
 }
 export function unlamp() { if (hub.camName !== 'lamp' || !before) return; const v = before; hub.camName = v.camName; $('unlamp').hidden = true; glide(v.pos, v.target, v.fov, () => pressCam(v.mark)); }
 const pressCam = name => { markCam(name); draw(true); };
