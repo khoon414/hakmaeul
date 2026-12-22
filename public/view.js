@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { BARS, TURN } from './settings.js';
 import { hub, $, clamp, sillY, slope, DECK, hall, inStage, SHOW_SPACE, item, light, spotAt, commit, toast, within, segD } from './core.js';
-import { view, phone } from './kit.js';
+import { view, phone, ink, LAMPBLACK } from './kit.js';
 import { groundAt, settle, buildItems } from './things.js';
 import { walls, outline, roof, rig, buildStage, paintFloor } from './theater.js';
 import { lightTags, buildLights, tags, buildGuides } from './lights.js';
@@ -20,7 +20,7 @@ const indoors = p => within([p.x, p.z], outline) || lookIn(p);
 function frame(t) { // 바뀐 것이 있을 때만 그린다: 가만히 두면 배터리를 쓰지 않는다
   queued = false; if (!hub.renderer) return; hub.ctl.update(); hub.floorMesh.visible = SHOW_SPACE && hub.showFloor && (hub.camName === 'free' || hub.camName === 'top') && hub.tab !== 'light';
   const outside = !indoors(hub.cam.position); roof.visible = hub.cam.position.y < hub.S.stage.h - .1 && !outside; rig.visible = roof.visible || hub.tab === 'light'; hub.lightsG.children.forEach(o => { if (o.isGroup) o.visible = rig.visible; }); const open = lookIn(); walls.forEach(q => q.g.visible = !(q.out && open) && (hub.cam.position.x - q.x) * q.nx + (hub.cam.position.z - q.z) * q.nz > -.05); hub.renderer.shadowMap.needsUpdate = shadows; shadows = false; hub.renderer.toneMappingExposure = outside ? 2.1 : 1.25; hub.renderer.render(hub.world, hub.cam); placeTags();
-  if (hub.quality === 'auto' && !hub.lite && t - prev < 250) { hub.slow = t - prev > 45 ? hub.slow + 1 : Math.max(0, hub.slow - 1); if (hub.slow > 25) { hub.lite = true; setQuality(); toast('화면이 느려서 그림자를 끄고 가볍게 바꿨어요. 설정 탭에서 바꿀 수 있어요.'); } }
+  if (hub.quality === 'auto' && !hub.lite && t - prev < 250) { hub.slow = t - prev > 45 ? hub.slow + 1 : Math.max(0, hub.slow - 1); if (hub.slow > 25 && hub.fx && !hub.thin) { hub.thin = true; hub.slow = 0; buildLights(); draw(); toast('화면이 느려서 빛줄기를 잠시 껐어요.'); } else if (hub.slow > 25) { hub.lite = true; setQuality(); toast('화면이 느려서 그림자를 끄고 가볍게 바꿨어요. 설정 탭에서 바꿀 수 있어요.'); } }
   prev = t;
 }
 export function setQuality() { if (hub.quality !== 'auto') hub.lite = hub.quality === 'lite'; hub.renderer.setPixelRatio(hub.lite ? Math.min(1, devicePixelRatio) : Math.min(devicePixelRatio, phone ? 1.5 : 2)); size(); buildLights(); draw(true); }
@@ -91,11 +91,11 @@ const shot = { url: '', blob: null, name: '', save: null };
 if (window.claude?.use) window.claude.use('downloads').then(d => { shot.save = d; renderShot(); }, () => {});
 export function snap() {
   if (!hub.renderer) return; const w = view.clientWidth, h = view.clientHeight, ratio = hub.renderer.getPixelRatio(), hide = [hub.guideG], swap = [];
-  hub.lightsG.children.forEach(o => { hide.push(...o.children.filter(q => q.userData.aim)); }); const plain = new THREE.MeshLambertMaterial({ color: '#2b2b30' });
-  hub.lightsG.traverse(o => { if (o.isMesh && hub.selL && o.userData.light === hub.selL && o.material.color?.getHexString() === 'c22b50') { swap.push([o, o.material]); o.material = plain; } });
+  hub.lightsG.children.forEach(o => { hide.push(...o.children.filter(q => q.userData.aim)); }); const plain = ink(LAMPBLACK);
+  hub.lightsG.traverse(o => { if (o.isMesh && hub.selL && o.userData.light === hub.selL && o.material.color?.getHexString() === 'ff4f80') { swap.push([o, o.material]); o.material = plain; } });
   const c = document.createElement('canvas'), was = hide.map(o => o.visible); hide.forEach(o => o.visible = false);
   try { hub.renderer.setPixelRatio(clamp(1920 / Math.max(w, h), ratio, 4)); frame(performance.now()); c.width = hub.renderer.domElement.width; c.height = hub.renderer.domElement.height; c.getContext('2d').drawImage(hub.renderer.domElement, 0, 0); } // 그린 바로 뒤에 옮겨 담아야 검게 나오지 않는다
-  finally { hide.forEach((o, k) => o.visible = was[k]); swap.forEach(([o, m]) => o.material = m); plain.dispose(); hub.renderer.setPixelRatio(ratio); draw(); }
+  finally { hide.forEach((o, k) => o.visible = was[k]); swap.forEach(([o, m]) => o.material = m); hub.renderer.setPixelRatio(ratio); draw(); }
   c.toBlob(b => { if (!b) return toast('그림을 만들지 못했어요. 다시 눌러 주세요.'); if (shot.url) URL.revokeObjectURL(shot.url); const d = new Date(), two = v => String(v).padStart(2, '0');
     Object.assign(shot, { blob: b, url: URL.createObjectURL(b), name: `hakmaeul_${two(d.getMonth() + 1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.png` }); renderShot(); ($('shot').querySelector('.main') || $('shot').querySelector('button')).focus(); }, 'image/png');
 }

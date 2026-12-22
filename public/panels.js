@@ -36,7 +36,8 @@ const PANELS = {
   save() { return `<div class="top">${btn('닫기', 'gear', '', 'class="back"')}</div>`+`<h2>저장</h2><p>바꾼 내용은 이 기기의 브라우저에 자동으로 저장돼요. 다른 사람에게는 보이지 않아요.</p>
     <h2>부원과 나누기</h2><div id="shared"></div>
     <div class="row">${btn('내 배치 코드 복사', 'export', '', 'class="main"')}</div><label for="code">받은 코드로 열기</label><div class="put"><input id="code" autocomplete="off" spellcheck="false" placeholder="HM1-…">${btn('열기', 'import')}</div><p class="note">코드를 채팅으로 보내면 받은 사람이 여기에 붙여넣어 열 수 있어요. 직접 올린 그림은 함께 가지 않아요.</p>
-    <h2>화면 속도</h2><div class="pair">${[['auto', '자동'], ['lite', '가볍게'], ['high', '선명하게']].map(([k, t]) => btn(t, 'quality', k, `aria-pressed="${hub.quality === k}"`)).join('')}</div><p class="note">느리면 ‘가볍게’를 고르세요. 그림자를 끄고 해상도를 낮춰요.</p>
+    <h2>화면 속도</h2><div class="pair">${[['auto', '자동'], ['lite', '가볍게'], ['high', '선명하게']].map(([k, t]) => btn(t, 'quality', k, `aria-pressed="${hub.quality === k}"`)).join('')}</div><p class="note">느리면 ‘가볍게’를 고르세요. 그림자와 빛 효과를 끄고 해상도를 낮춰요.</p>
+    <h2>빛 효과</h2><label class="chk"><input type="checkbox" id="c-fx" data-c="fx" ${hub.fx ? 'checked' : ''}>은은한 빛줄기와 렌즈 번짐 보기</label><p class="note">안개를 뿌린 것처럼 빛이 지나는 길이 보여요. 실제 무대에서는 공기에 따라 거의 안 보일 수도 있어요.</p>
     ${SHOW_SPACE ? `<label class="chk"><input type="checkbox" id="c-floor" data-c="floor" ${hub.showFloor ? 'checked' : ''}>바닥에 지나갈 수 있는 곳 표시</label>` : ''}
     <h2>극장 치수</h2>${folder(hub.sizes ? '치수 숫자 접기' : '치수를 숫자로 고치기', 'sizes', hub.sizes)}${hub.sizes ? sizePanel() : ''}
     <h2>처음으로</h2><div class="row">${btn('무대 비우기', 'clear')}${btn('초기화하기', 'reset')}</div><p class="note">무대 비우기는 물건과 배우만 치워요. 초기화하기는 조명, 색, 치수까지 모두 처음 상태로 돌려요. 둘 다 ‘되돌리기’로 돌아올 수 있어요. 극장 입구에 누운 사람을 숨겼다면 초기화할 때 다시 나와요.</p><p class="note">배우 모델: MakeHuman(CC0, 누구나 자유롭게 쓸 수 있는 모델)을 고쳐서 썼어요.</p>`; } };

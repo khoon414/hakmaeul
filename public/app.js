@@ -5,7 +5,8 @@ import { hub, $, clamp, uid, mk, chName, flip, offOf, outOf, MAXL, outlet, lt, b
 import './kit.js';
 import { groundAt, buildItems } from './things.js';
 import { buildStage, paintFloor } from './theater.js';
-import { lamps, level, beam, buildLights, goScene, buildGuides } from './lights.js';
+import { lamps, level, buildLights, goScene, buildGuides } from './lights.js';
+import { beam } from './haze.js';
 import { rebuild, draw, setQuality, size, CAMS, gliding, halt, showLight, unlamp, lightMode, dressMode, look, snap, shotAct, shift, init3d } from './view.js';
 import { fill, renderPop } from './ui.js';
 import { cast, team, dress, most, lineUp } from './cast.js';
@@ -66,7 +67,7 @@ function act(a, v) {
   else if (a === 'rigList') { const e = $('sheet'); e.hidden = false; e.value = sheet(); e.select(); navigator.clipboard?.writeText(e.value).then(() => toast('설치 목록을 복사했어요.'), () => toast('목록을 골라 두었어요. 직접 복사해 주세요.')); return; }
   else if (a === 'sizes' || a === 'exact') { if (a === 'sizes') hub.sizes = !!v; else hub.exact = !!v; renderPanel(); if (a === 'exact' && v) $('panel').scrollTop = 1e6; return; }
   else if (a === 'rename' && i) return rename(i.id);
-  else if (a === 'quality') { hub.quality = v; if (v === 'auto') { hub.lite = false; hub.slow = 0; } store.set(KEY + '-q', v); setQuality(); return renderPanel(); }
+  else if (a === 'quality') { hub.quality = v; hub.thin = false; if (v === 'auto') { hub.lite = false; hub.slow = 0; } store.set(KEY + '-q', v); setQuality(); return renderPanel(); }
   else if (a === 'clear') { hub.S.items = []; hub.sel = null; }
   else if (a === 'clearThings') { hub.S.items = hub.S.items.filter(q => q.kind === 'person'); hub.sel = null; }
   else if (a === 'reset') return resetAll();
@@ -96,7 +97,7 @@ function setField(e, done) { const p = e.dataset.p; if (!p) return; const [o, k]
   buildLights(); buildGuides(); gapInfo(); if ($('meter')) { $('meter').innerHTML = meter(cue()); $('watts').innerHTML = watts(cue()); } if (o === 'lv' || o === 'cue') { const q = document.querySelector('#panel [data-a=dark]'); if (q) q.textContent = allText(cue()); } draw(true); if (done) { commit(); if (e.tagName === 'SELECT' || k === 'color' && o === 'light' || o === 'stage' && e.type === 'color') renderPanel(); if (o === 'light' && (k === 'bar' || k === 'type')) showLight(); if (o === 'stage' && e.type === 'number' && k !== 'pass') { look(CAMS[hub.camName] ? hub.camName : 'free'); renderPanel(); } if (e.type === 'text') renderPanel(); } }
 $('panel').addEventListener('input', e => { if (e.target.id === 'cast-range') $('cast-n').textContent = e.target.value; else if (!e.target.closest('.pct')) setField(e.target, false); });
 $('panel').addEventListener('focusin', e => { if (e.target.closest('.pct')) e.target.select(); }); $('panel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.pct')) e.target.blur(); });
-$('panel').addEventListener('change', e => { if (e.target.id === 'cast-range') return setCast(+e.target.value); const c = e.target.dataset.c, v = e.target.checked; if (!c) return setField(e.target, true); if (c === 'measured') { hub.S.stage.temp = !v; commit(); renderPanel(); } else if (c === 'floor') { hub.showFloor = v; draw(); } else if (c === 'follow') { hub.follow = v; showLight(); } else if (c === 'solo') { hub.solo = v; buildLights(); renderPanel(); draw(true); } else if (c === 'guides') { hub.showGuides = v; buildLights(); draw(true); } });
+$('panel').addEventListener('change', e => { if (e.target.id === 'cast-range') return setCast(+e.target.value); const c = e.target.dataset.c, v = e.target.checked; if (!c) return setField(e.target, true); if (c === 'measured') { hub.S.stage.temp = !v; commit(); renderPanel(); } else if (c === 'floor') { hub.showFloor = v; draw(); } else if (c === 'follow') { hub.follow = v; showLight(); } else if (c === 'solo') { hub.solo = v; buildLights(); renderPanel(); draw(true); } else if (c === 'fx') { hub.fx = v; hub.thin = false; hub.slow = 0; store.set(KEY + '-fx', v); buildLights(); draw(true); } else if (c === 'guides') { hub.showGuides = v; buildLights(); draw(true); } });
 $('panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a, b.dataset.v); });
 // 이름표 고치기: 엔터와 바깥 누르기는 저장, Esc는 취소. 한글을 조합하는 중의 엔터는 글자를 마치는 것이라 넘긴다
 $('panel').addEventListener('keydown', e => { if (!e.target.closest('.rename') || e.isComposing || e.key !== 'Enter' && e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); saveName(e.key === 'Enter'); document.querySelector('.who .sign')?.focus(); });
@@ -156,7 +157,7 @@ addEventListener('keydown', e => { const typing = /INPUT|TEXTAREA|SELECT/.test(e
 
 function start(d) {
   hub.imgs = store.get(KEY + '-img') || {}; for (const k in hub.imgs) if (!/^data:image\/jpeg;base64,/.test(hub.imgs[k])) delete hub.imgs[k];
-  Object.assign(hub.imgs, d?.imgs); hub.G = plan(PLAN); hub.S = clean(d?.S) || fresh(clean(store.get(KEY))) || first(); hub.quality = store.get(KEY + '-q') || 'auto'; hub.gagOn = store.get(KEY + '-gag') !== false; if (d?.tab && d.tab !== 'light') hub.tab = d.tab; hub.G = plan(hub.S.stage); hub.last = JSON.stringify(hub.S); hist();
+  Object.assign(hub.imgs, d?.imgs); hub.G = plan(PLAN); hub.S = clean(d?.S) || fresh(clean(store.get(KEY))) || first(); hub.quality = store.get(KEY + '-q') || 'auto'; hub.gagOn = store.get(KEY + '-gag') !== false; hub.fx = store.get(KEY + '-fx') !== false; if (d?.tab && d.tab !== 'light') hub.tab = d.tab; hub.G = plan(hub.S.stage); hub.last = JSON.stringify(hub.S); hist();
   try { init3d(); } catch (e) { console.error(e); $('loading').textContent = '이 브라우저에서는 3D를 켤 수 없어요. 크롬이나 엣지 최신 버전으로 열거나, 설정에서 하드웨어 가속을 켜 주세요.'; $('panel').textContent = ''; return; }
   dressMode();
   size(); rebuild(); setQuality(); look('free');

@@ -17,6 +17,7 @@
 | 무대와 벽 치수, 벽과 바닥 색 | `PLAN` |
 | 객석 의자 색, 조명 바튼 위치 | `SEATS`, `BARS` |
 | 조명 기기, 젤라틴 색, 처음 장면 | `GEAR`, `GELS`, `SCENES` |
+| 빛줄기와 렌즈 번짐 세기 | `HAZE` |
 | 화면을 끌어서 돌리는 빠르기 | `TURN` |
 
 길이는 미터예요. 120cm는 `1.2`로 적어요. 색은 `'#8a5a35'`처럼 적어요.
@@ -35,6 +36,7 @@
 - `public/settings.js`: 치수, 색 같은 값
 - 기능을 고칠 때 볼 파일(`public/` 안)
   - `lights.js`, `lamppanel.js`: 조명과 디머
+  - `haze.js`: 빛줄기와 렌즈 번짐
   - `things.js`, `cast.js`: 물건과 배우, 대형
   - `theater.js`: 극장 모형
   - `view.js`: 화면, 시점, 캡처
