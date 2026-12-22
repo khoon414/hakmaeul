@@ -22,7 +22,7 @@ export default {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) { // 링크를 채팅에 보냈을 때 뜨는 그림은 전체 주소로 적어야 보인다
       const page = await env.ASSETS.fetch(req); if (url.pathname !== '/' || !page.ok) return page;
-      return new HTMLRewriter().on('meta[property="og:image"]', { element(e) { e.setAttribute('content', url.origin + '/brand/link.png'); } }).transform(page);
+      return new HTMLRewriter().on('meta[property="og:image"]', { element(e) { e.setAttribute('content', url.origin + '/brand/share.png'); } }).transform(page);
     }
     if (req.method !== 'GET') { // 다른 사이트가 몰래 보내는 요청은 받지 않는다
       if (req.headers.get('origin') !== url.origin) return no(403, '이 사이트 안에서만 쓸 수 있어요.');

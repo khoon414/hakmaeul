@@ -2,5 +2,5 @@
 export async function onRequest({ request, env }) {
   const page = await env.ASSETS.fetch(request); if (!page.ok) return page;
   const origin = new URL(request.url).origin;
-  return new HTMLRewriter().on('meta[property="og:image"]', { element(e) { e.setAttribute('content', origin + '/brand/link.png'); } }).transform(page);
+  return new HTMLRewriter().on('meta[property="og:image"]', { element(e) { e.setAttribute('content', origin + '/brand/share.png'); } }).transform(page);
 }
