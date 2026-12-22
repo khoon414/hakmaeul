@@ -12,6 +12,7 @@ export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const fmt = v => (Math.round(v * 100) / 100).toFixed(2) + 'm';
 export const uid = () => Math.random().toString(36).slice(2, 9);
 // 기본 도형. 정육면체와 구는 한 가지 크기로, 원기둥은 지름과 높이로, 직육면체는 가로 세로 높이로 고친다
+// 도형들. 값은 크기를 숫자 하나로만 고치는 도형의 칸 이름이고, 빈 글자는 여러 숫자로 고친다
 export const SOLID = { cube: '한 변', ball: '지름', cylinder: '', cuboid: '' };
 export const mk = (kind, x, z, r = 0, o = {}) => { const k = KINDS[kind]; return { id: uid(), kind, name: k[0], x, z, y: 0, auto: true, r, w: k[1], h: k[2], d: k[3], color: k[4], img: '', ...(kind === 'person' ? { sex: 'm', pose: 'stand', pants: PANTS, team: '', hold: null } : {}), ...o }; };
 export const BAR_NAMES = ['1번 바튼 (무대 위)', '2번 바튼 (객석 위)', '3번 바튼 (소디머)', '스탠드 (바닥)'];

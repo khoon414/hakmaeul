@@ -49,7 +49,8 @@ export let tags = [];
 export function buildGuides() {
   wipe(hub.guideG); tags = []; const i = item(); if (!i) return;
   const line = (pts, c) => { const o = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: c, depthTest: false })); o.userData.own = true; o.renderOrder = 5; hub.guideG.add(o); };
-  const P = poly(i), y = i.y + .03; line([...P, P[0]].map(p => new THREE.Vector3(p[0], y, p[1])), '#ffffff');
+  // 고른 물건의 바닥 테두리. 원기둥과 구는 동그랗게 그린다
+  const P = i.kind === 'cylinder' || i.kind === 'ball' ? Array.from({ length: 48 }, (_, k) => [i.x + Math.cos(k * Math.PI / 24) * i.w / 2, i.z + Math.sin(k * Math.PI / 24) * i.w / 2]) : poly(i), y = i.y + .03; line([...P, P[0]].map(p => new THREE.Vector3(p[0], y, p[1])), '#ffffff');
   if (SHOW_SPACE) sides(i).forEach(s => { if (s.d < .03) return; const ok = s.d >= hub.S.stage.pass, a = new THREE.Vector3(s.a[0], y, s.a[1]), b = new THREE.Vector3(s.b[0], y, s.b[1]); line([a, b], ok ? '#3fe0c5' : '#ff6b57'); tags.push({ p: a.clone().add(b).multiplyScalar(.5), t: fmt(s.d), ok }); });
 }
 
