@@ -83,8 +83,8 @@ function buildBack(stand, plain, grey) {
   const curve = k => { const s = new THREE.Shape(), x = 1.5 + k * .3, z = 1.9 + k * .3, r = 1.6 + k * .3; const l = -1.95 - k * .3, m = 1.3 + k * .3; s.moveTo(l, 0); s.lineTo(x, 0); s.lineTo(x, z - r); s.absarc(x - r, z - r, r, 0, Math.PI / 2, false); s.lineTo(l + m, z); s.absarc(l + m, z - m, m, Math.PI / 2, Math.PI, false); s.closePath(); return s; }, lay = (geo, c, y) => { const m = new THREE.Mesh(geo, lit(c)); m.rotation.x = Math.PI / 2; m.position.y = y; m.receiveShadow = true; o.add(m); };
   for (let k = 0; k < steps; k++) { const y = -UP * k, ex = d => ({ depth: d, bevelEnabled: false, curveSegments: 20 }); lay(new THREE.ExtrudeGeometry(curve(k), ex(UP)), k % 2 ? '#93725b' : rug, y - .045); lay(new THREE.ExtrudeGeometry(curve(k + .06), ex(.045)), edge, y); lay(new THREE.ShapeGeometry(curve(k - .24), 20), rug, y + .004); }
   box(o, L1, .04, 5.4, 2.8 - L1 / 2, -UP * steps - .02, 2.7, '#8f8570');
-  if (hub.gagOn) { // 웃음 포인트: 계단에 드러누운 사람. 이 계단에 닿도록 자세를 미리 풀어 둔 모양이고 얼굴은 누구도 닮지 않았다
-    const p = gagMan(); if (p) o.add(p); }
+  hub.gag = null; if (hub.gagOn) { // 웃음 포인트: 계단에 드러누운 사람. 이 계단에 닿도록 자세를 미리 풀어 둔 모양이고 얼굴은 누구도 닮지 않았다
+    const p = gagMan(); if (p) { o.add(p); hub.gag = p; } }
   // 메인 문 반대쪽 바깥 벽. 사진이 없어서 모두 예상이다: 안쪽 벽을 따라 돌고, 마감은 메인 문 쪽과 같게, 안쪽에 문이 있는 두 곳에만 문을 둔다
   { const q = sideOf(-1), t = .16, along = (p, r) => { const l = len(p, r); return [(r[0] - p[0]) / l, (r[1] - p[1]) / l]; }, meet = (p, u, r, v) => { const D = u[0] * v[1] - u[1] * v[0], k = ((r[0] - p[0]) * v[1] - (r[1] - p[1]) * v[0]) / D; return add2(p, u, k); }, W0 = q.go(q.B, post());
     const line = [[Lf.C, Lf.Q], [Lf.Q, Lf.P], [Lf.S, Lf.E], [Lf.E, W0]].map(([p, r]) => { const u = along(p, r); let n = [u[1], -u[0]]; const m = [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2]; if (n[0] * m[0] + n[1] * (m[1] - 7) < 0) n = [-n[0], -n[1]]; return { p: add2(p, n, t), u, n }; });

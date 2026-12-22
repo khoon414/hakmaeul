@@ -67,6 +67,9 @@ function act(a, v) {
   else if (a === 'clear') { hub.S.items = []; hub.sel = null; }
   else if (a === 'clearThings') { hub.S.items = hub.S.items.filter(q => q.kind === 'person'); hub.sel = null; }
   else if (a === 'reset') return resetAll();
+  else if (a === 'gagKeep') { hub.pop = false; return renderPop(); }
+  // 숨긴 것은 이 브라우저에만 따로 적어 둔다. 배치(hub.S)에 넣지 않아서 되돌리기나 공유와는 상관없고, 초기화하기로만 돌아온다
+  else if (a === 'gagHide') { hub.gagOn = hub.pop = false; store.set(KEY + '-gag', false); renderPop(); buildStage(); draw(true); return toast('숨겼어요. 설정에서 ‘초기화하기’를 했을 때만 다시 나와요.'); }
   else if (a === 'export') return copyCode();
   else if (a === 'import') return openCode($('code').value);
   else if (a === 'planPut') return putPlan();
@@ -90,7 +93,7 @@ function setField(e, done) { const p = e.dataset.p; if (!p) return; const [o, k]
   buildLights(); buildGuides(); gapInfo(); if ($('meter')) { $('meter').innerHTML = meter(cue()); $('watts').innerHTML = watts(cue()); } if (o === 'lv' || o === 'cue') { forget(cue()); const q = document.querySelector('#panel [data-a=dark]'); if (q) q.textContent = allText(cue()); } draw(true); if (done) { commit(); if (e.tagName === 'SELECT' || k === 'color' && o === 'light' || o === 'stage' && e.type === 'color') renderPanel(); if (o === 'light' && (k === 'bar' || k === 'type')) showLight(); if (o === 'stage' && e.type === 'number' && k !== 'pass') { look(CAMS[hub.camName] ? hub.camName : 'free'); renderPanel(); } if (e.type === 'text') renderPanel(); } }
 $('panel').addEventListener('input', e => { if (e.target.id === 'cast-range') $('cast-n').textContent = e.target.value; else if (!e.target.closest('.pct')) setField(e.target, false); });
 $('panel').addEventListener('focusin', e => { if (e.target.closest('.pct')) e.target.select(); }); $('panel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.pct')) e.target.blur(); });
-$('panel').addEventListener('change', e => { if (e.target.id === 'cast-range') return setCast(+e.target.value); const c = e.target.dataset.c, v = e.target.checked; if (!c) return setField(e.target, true); if (c === 'measured') { hub.S.stage.temp = !v; commit(); renderPanel(); } else if (c === 'floor') { hub.showFloor = v; draw(); } else if (c === 'gag') { hub.gagOn = v; store.set(KEY + '-gag', v); buildStage(); draw(true); } else if (c === 'follow') { hub.follow = v; showLight(); } else if (c === 'solo') { hub.solo = v; buildLights(); renderPanel(); draw(true); } else if (c === 'guides') { hub.showGuides = v; buildLights(); draw(true); } });
+$('panel').addEventListener('change', e => { if (e.target.id === 'cast-range') return setCast(+e.target.value); const c = e.target.dataset.c, v = e.target.checked; if (!c) return setField(e.target, true); if (c === 'measured') { hub.S.stage.temp = !v; commit(); renderPanel(); } else if (c === 'floor') { hub.showFloor = v; draw(); } else if (c === 'follow') { hub.follow = v; showLight(); } else if (c === 'solo') { hub.solo = v; buildLights(); renderPanel(); draw(true); } else if (c === 'guides') { hub.showGuides = v; buildLights(); draw(true); } });
 $('panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a, b.dataset.v); });
 $('pop').addEventListener('input', e => setField(e.target, false));
 $('pop').addEventListener('change', e => setField(e.target, true));
