@@ -45,6 +45,7 @@
 - `public/people.js`: 배우 모델(직접 고치지 않아요)
 - `public/brand/`: 로고
 - `src/worker.js`: 의견과 배치 목록을 저장하는 작은 서버
+- `src/removed.js`: 방명록에서 지울 글 번호
 - `functions/`: 사이트에서 그 서버로 이어 주는 코드
 - `wrangler.jsonc`: Cloudflare 설정
 
@@ -58,20 +59,20 @@
 
 그다음부터는 `main`이 바뀔 때마다 저절로 다시 배포돼요. **Worker를 지우면 의견과 배치 목록도 사라져요.** 비밀번호 같은 비밀 값은 필요 없어요. 앞으로 생기더라도 이 저장소에는 절대 적지 마세요. 누구나 볼 수 있어요.
 
-## 부적절한 의견이나 배치를 지우기
+## 방명록 글이나 배치를 지우기
 
-의견은 누구나 남기고 모두가 볼 수 있어요. 사이트에서는 글을 남긴 기기에서만 지울 수 있고, 관리하는 사람은 Cloudflare에서 직접 지워요.
+방명록 글은 누구나 남기고 모두가 볼 수 있지만, 사이트에서는 아무도 지울 수 없어요. 이 저장소에서만 지워요.
 
-1. Cloudflare의 **Durable Objects**에서 `hakmaeul`의 `Store`를 열고 **Data Studio**를 눌러요.
-2. 이름(name) 칸에 `main`을 적고 열어요.
-3. **Query**에서 아래처럼 글을 찾고, 지울 글의 `i` 값을 넣어 지워요.
+1. https://hakmaeul.pages.dev/api/notes 를 열어 지울 글의 번호(`i` 뒤의 긴 값)를 복사해요.
+2. `src/removed.js`의 대괄호 안에 `'번호',`처럼 한 줄로 적고 `main`에 올려요. 저장소는 누구나 볼 수 있으니 이름이나 글 내용은 적지 마세요.
+3. 1~2분 뒤 배포되면 저장 공간에서 지워져요. **되살릴 수 없어요.** 지워진 다음에는 적은 줄을 빼도 돼요.
+
+공유한 배치는 올린 기기에서 지울 수 있어요. 다른 사람이 올린 배치를 지워야 하면 Cloudflare의 **Durable Objects**에서 `hakmaeul`의 `Store` → **Data Studio**를 열고, 이름(name)에 `main`을 적은 뒤 **Query**에서 지워요.
 
 ```sql
-SELECT i, n, m FROM notes ORDER BY t DESC LIMIT 50;
-DELETE FROM notes WHERE i = '여기에 i 값';
+SELECT i, n FROM plans;
+DELETE FROM plans WHERE i = '여기에 i 값';
 ```
-
-공유한 배치는 `notes` 대신 `plans`를 쓰고, 목록은 `SELECT i, n FROM plans;`로 봐요.
 
 도배를 막으려고 한 인터넷 주소에서 10분에 의견 20개, 배치 15개까지만 받아요. 인터넷 주소는 그대로 저장하지 않고 알아볼 수 없게 바꾼 값만 하루쯤 둬요. 제한은 `src/worker.js`의 `LIMIT`에서 바꿔요.
 

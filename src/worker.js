@@ -1,6 +1,7 @@
-/* 의견(방명록)과 배치 목록을 저장하는 작은 서버. 누구나 보고 남길 수 있고, 지우기는 남긴 기기에서만 된다.
-   부적절한 글을 직접 지우는 방법은 README에 있다. */
+/* 의견(방명록)과 배치 목록을 저장하는 작은 서버. 누구나 보고 남길 수 있다. 배치는 남긴 기기에서 지울 수 있고,
+   방명록 글은 사이트에서 지울 수 없고 src/removed.js에 번호를 적어 배포할 때만 지워진다. */
 import { DurableObject } from 'cloudflare:workers';
+import { REMOVED } from './removed.js';
 
 const MIN = 60e3, DAY = 864e5;
 const LIMIT = {
@@ -40,6 +41,7 @@ export class Store extends DurableObject {
       CREATE TABLE IF NOT EXISTS salt (v TEXT, t INTEGER);
       CREATE TABLE IF NOT EXISTS hits (who TEXT, what TEXT, t INTEGER);
       CREATE INDEX IF NOT EXISTS hits_t ON hits (what, t)`);
+    for (const i of REMOVED) this.sql.exec('DELETE FROM notes WHERE i = ?', String(i)); // 새로 배포되면 여기부터 다시 실행된다
   }
   /* 인터넷 주소는 그대로 저장하지 않는다. 날마다 바뀌는 임의의 값과 섞어 알아볼 수 없게 만든 것만 하루 동안 둔다 */
   salt() {
@@ -51,11 +53,11 @@ export class Store extends DurableObject {
   over(who, what) { const [max, ms] = LIMIT[what]; return this.count('hits WHERE what = ? AND t > ? AND who = ?', what, Date.now() - ms, who) >= max; }
   hit(who, what) { this.sql.exec('DELETE FROM hits WHERE t < ?', Date.now() - DAY); this.sql.exec('INSERT INTO hits VALUES (?, ?, ?)', who, what, Date.now()); }
   today(what) { return this.count('hits WHERE what = ? AND t > ?', what, Date.now() - DAY); }
-  /* 남길 때 받은 key를 가진 기기에서만 지울 수 있다. table은 notes 또는 plans */
-  async drop(table, id, key) {
-    const row = this.sql.exec(`SELECT k FROM ${table} WHERE i = ?`, id).toArray()[0]; if (!row) return json({ ok: true });
+  /* 배치는 남길 때 받은 key를 가진 기기에서만 지울 수 있다 */
+  async drop(id, key) {
+    const row = this.sql.exec('SELECT k FROM plans WHERE i = ?', id).toArray()[0]; if (!row) return json({ ok: true });
     if (typeof key !== 'string' || !key || !(await same(key, row.k))) return no(403, '남긴 기기에서만 지울 수 있어요.');
-    this.sql.exec(`DELETE FROM ${table} WHERE i = ?`, id); return json({ ok: true });
+    this.sql.exec('DELETE FROM plans WHERE i = ?', id); return json({ ok: true });
   }
   async fetch(req) {
     const [, , what, id] = new URL(req.url).pathname.split('/'), way = req.method, who = await this.who(req);
@@ -68,11 +70,11 @@ export class Store extends DurableObject {
         if (this.over(who, 'note')) return no(429, '짧은 시간에 의견이 너무 많이 왔어요. 10분 뒤에 다시 보내 주세요.');
         if (this.count('notes') >= LIMIT.notes) return no(429, '의견이 가득 찼어요. 오래된 의견을 먼저 지워야 해요.');
         if (this.today('note') >= LIMIT.noteDay) return no(429, '오늘은 의견을 더 받을 수 없어요. 내일 다시 보내 주세요.');
-        const i = crypto.randomUUID(), key = crypto.randomUUID();
-        this.hit(who, 'note'); this.sql.exec('INSERT INTO notes VALUES (?, ?, ?, ?, ?)', i, n, m, Date.now(), key); return json({ i, key }, 201);
+        const i = crypto.randomUUID();
+        this.hit(who, 'note'); this.sql.exec('INSERT INTO notes VALUES (?, ?, ?, ?, ?)', i, n, m, Date.now(), ''); return json({ i }, 201);
       }
       if (way === 'GET' && !id) return json({ notes: this.sql.exec('SELECT i, n, m, t FROM notes ORDER BY t DESC LIMIT 300').toArray() });
-      if (way === 'DELETE' && id) return this.drop('notes', id, body.key);
+      if (way === 'DELETE') return no(403, '방명록 글은 사이트에서 지울 수 없어요.');
     }
 
     if (what === 'plans') {
@@ -86,7 +88,7 @@ export class Store extends DurableObject {
         const i = crypto.randomUUID(), key = crypto.randomUUID(), t = Date.now();
         this.hit(who, 'plan'); this.sql.exec('INSERT INTO plans VALUES (?, ?, ?, ?, ?)', i, n, c, t, key); return json({ i, key }, 201);
       }
-      if (way === 'DELETE' && id) return this.drop('plans', id, body.key);
+      if (way === 'DELETE' && id) return this.drop(id, body.key);
     }
     return no(404, '없는 주소예요.');
   }
