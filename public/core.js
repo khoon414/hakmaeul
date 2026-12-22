@@ -32,7 +32,7 @@ export const olderRig = () => [ // 기본서 2쪽처럼 앞 구역 1·2·3은 �
   ...[[-2.2, -.6, 'M4'], [0, -1.7, 'M5'], [2.2, -.6, 'M6']].map(([c, z, ch]) => lt('fresnel', 0, c * 1.2, c, z, { ch, angle: 30 })),
   lt('par', 2, -3.2, -1.2, .3, { color: '#3f6bff', ch: 'S1', name: '밤 소파 왼쪽' }), lt('par', 2, 3.2, 1.2, .3, { color: '#3f6bff', ch: 'S1', name: '밤 소파 오른쪽' }), lt('ellip', 2, 0, -.739, -.533, { ch: 'S2', name: '독백 엘립', angle: 10 })];
 export const mkScene = (name, work, lv, fade = 2) => ({ id: uid(), name, work, fade, lv });
-export const basicScenes = () => SCENES.map(([name, work, lv, fade]) => mkScene(name, work, lv, fade));
+export const basicScenes = () => SCENES.map(([name, work, lv, fade]) => mkScene(name, work, { ...lv }, fade));
 export const olderScenes = () => [mkScene('1장 낮', 14, { M1: 85, M2: 85, M3: 85, M4: 65, M5: 65, M6: 65 }), mkScene('독백', 2, { S2: 100 }), mkScene('암전', 0, {}, 1), mkScene('2장 밤', 3, { S1: 100, M5: 20 }, 3)];
 export const backFloor = () => slope(99) - hub.S.stage.rise, sillY = () => backFloor() + BOOTH.sill;
 const ENTRY = 1.1; // 왼쪽 가벽과 무대 사이 입구 폭: 사진으로 어림한 값

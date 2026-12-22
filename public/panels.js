@@ -9,7 +9,7 @@ import { rigPanel, lampPanel, dimPanel, cuePanel } from './lamppanel.js';
 
 // 물건 메뉴: 종류별로 묶고, 그림은 icons.webp 한 장에 차례대로 들어 있다
 const ICONS = ['person:m', 'person:f', 'wall', 'doorwall', 'windowwall', 'table', 'chair', 'stool', 'sofa', 'bed', 'shelf', 'bench', 'platform', 'stairs', 'box', 'tree', 'lamp', 'cube', 'cuboid', 'cylinder', 'ball'];
-const SHELF = [['도형', ['cube', 'cuboid', 'cylinder', 'ball']], ['벽', ['wall', 'doorwall', 'windowwall']], ['가구', ['table', 'chair', 'stool', 'sofa', 'bed', 'shelf', 'bench', 'lamp']], ['무대 장치와 소품', ['platform', 'stairs', 'box', 'tree']]];
+const SHELF = [['도형', ['cube', 'cuboid', 'cylinder', 'ball']], ['벽', ['wall', 'doorwall', 'windowwall']], ['가구', ['table', 'chair', 'stool', 'sofa', 'bed', 'shelf', 'bench']], ['무대 장치와 소품', ['platform', 'stairs', 'box']]]; // 스탠드 조명(lamp)과 나무(tree)는 메뉴에서만 뺐다. 전에 놓아 둔 배치에서는 그대로 보인다
 const icon = k => `<i class="pic" style="background-position-x:${(ICONS.indexOf(k) / (ICONS.length - 1) * 100).toFixed(3)}%"></i>`, iconOf = i => icon(i.kind === 'person' ? `person:${i.sex === 'f' ? 'f' : 'm'}` : i.kind);
 const thing = k => btn(`${icon(k)}<span>${{ 'person:m': '남자 배우', 'person:f': '여자 배우' }[k] || KINDS[k][0]}</span>`, 'add', k);
 const PANELS = {
