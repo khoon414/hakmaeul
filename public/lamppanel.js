@@ -44,9 +44,11 @@ export function allSwitch(c) {
   const set = SCENES.find(([name, work, lv]) => name === c.name && (work || Object.keys(lv).length)) || SCENES[0], to = kept.get(c.id) || { work: set[1], lv: set[2] };
   c.work = to.work; c.lv = { ...to.lv }; if (!isLit(c)) c.work = SCENES[0][1];
 }
+// 조명실 방의 불. 장면이나 디머와 따로 움직이고, 극장 전체에 하나뿐이라 stage에 둔다
+const boothLight = () => { const on = hub.S.stage.booth !== false; return `<div class="room"><span>조명실 불<small>장면과 상관없이 켜고 꺼요</small></span><div class="pair">${btn('켜기', 'booth', '1', `aria-pressed="${on}"`)}${btn('끄기', 'booth', '', `aria-pressed="${!on}"`)}</div></div>`; };
 export function dimPanel() { const c = cue(), M = chFaders(c, whereLit, 'M'), S2 = chFaders(c, whereLit, 'S');
   return `<div class="chips" role="group" aria-label="장면">${hub.S.scenes.map((x, k) => btn(`${k + 1} ${esc(x.name)}`, 'scene', x.id, `aria-pressed="${x === c}"`)).join('')}</div>
-    <div class="line"><h2>무대등</h2>${allButton(c)}</div>${fader('무대 LED등', '전체 조명', 'cue.work', c.work, [])}
+    <div class="line"><h2>무대등</h2>${allButton(c)}</div>${fader('무대 LED등', '전체 조명', 'cue.work', c.work, [])}${boothLight()}
     ${M ? `<h2>메인디머</h2>${M}` : ''}${S2 ? `<h2>소디머</h2>${S2}` : ''}${M || S2 ? '' : '<p class="note">채널에 연결된 조명이 없어요. ‘조명 모드’에서 먼저 달아 주세요.</p>'}
     <p class="note">바꾼 밝기는 ‘${esc(c.name)}’ 장면에 바로 저장되고, 조명 모드에서도 똑같이 보여요. 잘못 바꿨으면 ‘되돌리기’를 누르세요.</p>`; }
 export function cuePanel() {
@@ -54,6 +56,6 @@ export function cuePanel() {
   const row = (x, k) => `<li class="${x === c ? 'on' : ''}"><button data-a="scene" data-v="${x.id}" ${x === c ? 'aria-current="true"' : ''}><b>${k + 1}</b><span>${esc(x.name)}</span><small>${x.fade ? `${x.fade}초에 걸쳐` : '바로'}</small></button>${x === c ? btn(hub.editing ? '닫기' : '편집', 'editing', hub.editing ? '' : 1, `class="more" aria-expanded="${hub.editing}"`) : ''}${x === c && hub.editing ? `<div class="edit"><div class="f">${txt('이름', 'cue.name', x.name)}${num('바뀌는 시간(초)', 'cue.fade', 0, 20, .5, x.fade)}</div><div class="acts">${btn('위로', 'sceneMove', -1, k ? '' : 'disabled')}${btn('아래로', 'sceneMove', 1, k < end ? '' : 'disabled')}${btn('복제', 'sceneAdd')}${btn('삭제', 'sceneDel', '', end ? '' : 'disabled')}</div></div>` : ''}</li>`;
   return `<div class="go">${btn('이전', 'step', -1, `aria-label="이전 장면" ${i ? '' : 'disabled'}`)}${btn(i < end ? `다음<small>${esc(hub.S.scenes[i + 1].name)}</small>` : '마지막 장면', 'step', 1, `class="main" ${i < end ? '' : 'disabled'}`)}</div>
     <ol class="scenes">${hub.S.scenes.map(row).join('')}</ol><button data-a="sceneNew" class="plain">장면 추가</button>
-    <div class="line"><h2>밝기</h2>${allButton(c)}</div>${fader('무대 LED등', '전체 조명', 'cue.work', c.work, [])}${chFaders(c)}
+    <div class="line"><h2>밝기</h2>${allButton(c)}</div>${fader('무대 LED등', '전체 조명', 'cue.work', c.work, [])}${chFaders(c)}${boothLight()}
     <div class="folds">${fold('watt', '전력', `<div id="meter">${meter(c)}</div><p class="note">채널을 조금만 올려도 조명의 소비 전력을 전부 더한 값이에요. 메인 디머의 한도는 기본서에 없어서 합계만 보여요.</p>`, `<small id="watts">${watts(c)}</small>`)}</div>${hub.S.rig.filter(l => c.lv[l.ch] > 0).length > 16 ? '<p class="note">화면에는 밝은 조명 16대까지만 그려요.</p>' : ''}${CAUTION}`; }
 export function sheet() { const cnt = {}; hub.S.rig.forEach(l => cnt[l.type] = (cnt[l.type] || 0) + 1); return ['[조명 설치 목록]', Object.entries(cnt).map(([k, v]) => `${GEAR[k][0]} ${v}대`).join(', '), ...BAR_NAMES.flatMap((b, k) => { const a = hub.S.rig.filter(l => l.bar === k).sort((p, q) => p.x - q.x); return a.length ? ['', b, ...a.map(l => `- ${l.name} (${GEAR[l.type][0]} ${watt(l)}W): ${Math.abs(l.x) < .03 ? '가운데' : `가운데에서 ${l.x < 0 ? '왼쪽' : '오른쪽'} ${Math.abs(l.x).toFixed(1)}m`}, ${chName(l.ch)}${l.ch ? `, ${l.ch[0] === 'M' ? 'U자' : '가정용'} 코드` : ''}${l.color === GELS[0][1] ? '' : `, 젤라틴 ${(GELS.find(g => g[1] === l.color) || [l.color])[0]}`}${l.gobo ? `, 고보 ${GOBOS[l.gobo]}` : ''}`)] : []; }), '', '[장면]', ...hub.S.scenes.map(c => `- ${c.name}: ${CH.filter(q => c.lv[q] > 0 && onCh(q).length).map(q => `${chName(q)} ${Math.round(c.lv[q])}%`).join(', ') || '모두 꺼짐'} (소디머 ${load(c, 'S')}W)`)].join('\n'); }

@@ -1,7 +1,7 @@
 /* 누르고 끄는 동작을 모아 시작하는 곳 */
 import * as THREE from 'three';
 import { WEAR, MAXCAST, PLAN, BARS, GEAR } from './settings.js';
-import { hub, $, clamp, uid, mk, chName, MAXL, outlet, lt, basicRig, mkScene, basicScenes, plan, hall, inStage, edgeD, fits, first, fresh, clean, SHOW_SPACE, MAXITEMS, KEY, store, cue, item, light, spotAt, past, future, saved, commit, travel, hist, toast, poly, overlap, sides, problems, free, narrow } from './core.js';
+import { hub, $, clamp, uid, mk, chName, MAXL, outlet, lt, basicRig, mkScene, basicScenes, plan, hall, inStage, edgeD, fits, first, fresh, clean, SHOW_SPACE, MAXITEMS, KEY, store, cue, item, light, spotAt, past, future, saved, commit, travel, hist, toast, poly, overlap, sides, problems, free, narrow, setTall } from './core.js';
 import './kit.js';
 import { groundAt, buildItems } from './things.js';
 import { buildStage, paintFloor } from './theater.js';
@@ -10,7 +10,7 @@ import { rebuild, draw, setQuality, size, CAMS, gliding, halt, showLight, lightM
 import { fill, renderPop } from './ui.js';
 import { cast, team, dress, most, lineUp } from './cast.js';
 import { opened, lampOrder, meter, watts, sheet, allText, allSwitch, forget } from './lamppanel.js';
-import { gapInfo, renderPanel, choose } from './panels.js';
+import { gapInfo, renderPanel, choose, rename, saveName } from './panels.js';
 import { toCode, fromCode, openCode, copyCode, board, openBoard, renderShared, notes, putPlan, dropPlan } from './share.js';
 
 // 사이트 안에서 띄우는 확인 창. 누른 대답을 돌려준다
@@ -34,6 +34,7 @@ function act(a, v) {
   else if (a === 'unpic') { if (i) i.img = ''; }
   else if (a === 'cloth') { s.cloth = !!v; what = 'all'; }
   else if (a === 'front') { s.front = !!v; what = 'all'; }
+  else if (a === 'booth') { s.booth = !!v; what = 'all'; }
   else if (a === 'floorDark') { s.dark = !!v; what = 'all'; }
   else if (a === 'plainWall') { s.back = PLAN.back; s.cloth = false; what = 'all'; }
   else if (a === 'plainFloor') { Object.assign(s, { floor: PLAN.floor, paint: PLAN.paint, dark: false }); what = 'all'; }
@@ -62,7 +63,8 @@ function act(a, v) {
   else if (a === 'rigBasic') { hub.S.rig = basicRig(); hub.S.scenes = basicScenes(); hub.S.scene = hub.S.scenes[0].id; hub.selL = null; }
   else if (a === 'rigClear') { hub.S.rig = []; hub.selL = null; }
   else if (a === 'rigList') { const e = $('sheet'); e.hidden = false; e.value = sheet(); e.select(); navigator.clipboard?.writeText(e.value).then(() => toast('설치 목록을 복사했어요.'), () => toast('목록을 골라 두었어요. 직접 복사해 주세요.')); return; }
-  else if (a === 'sizes' || a === 'exact') { if (a === 'sizes') hub.sizes = !!v; else hub.exact = !!v; return renderPanel(); }
+  else if (a === 'sizes' || a === 'exact') { if (a === 'sizes') hub.sizes = !!v; else hub.exact = !!v; renderPanel(); if (a === 'exact' && v) $('panel').scrollTop = 1e6; return; }
+  else if (a === 'rename' && i) return rename(i.id);
   else if (a === 'quality') { hub.quality = v; if (v === 'auto') { hub.lite = false; hub.slow = 0; } store.set(KEY + '-q', v); setQuality(); return renderPanel(); }
   else if (a === 'clear') { hub.S.items = []; hub.sel = null; }
   else if (a === 'clearThings') { hub.S.items = hub.S.items.filter(q => q.kind === 'person'); hub.sel = null; }
@@ -87,7 +89,7 @@ $('pic').addEventListener('change', async e => { const f = e.target.files[0]; if
   catch { toast('이 그림은 열 수 없어요. JPG나 PNG로 바꿔서 올려 주세요.'); } finally { URL.revokeObjectURL(url); } });
 const target = p => p === 'stage' ? hub.S.stage : p === 'item' ? item() : p === 'cue' ? cue() : p === 'lv' ? cue().lv : light();
 function setField(e, done) { const p = e.dataset.p; if (!p) return; const [o, k] = p.split('.'), t = target(o); if (!t) return;
-  if (e.type === 'number' || e.type === 'range') { if (e.value === '' || !Number.isFinite(+e.value)) { if (done) e.value = k === 'cm' ? Math.round(t.h * 100) : k === 'all' || k === 'dia' ? t.w : Math.round((t[k] ?? 0) * 100) / 100; return; } let v = +e.value; if (!done && (v < +e.min || v > +e.max)) return; v = clamp(v, +e.min, +e.max); if (k === 'rows' || k === 'treads') v = Math.round(v); if (done) { e.value = v; document.querySelectorAll(`[data-p="${p}"]`).forEach(q => { if (q !== e) { q.value = v; if (q.type === 'range') q.style.setProperty('--v', fill(v, +q.min, +q.max)); } }); } if (k === 'cm') { t.h = +(v / 100).toFixed(2); t.w = +(t.h * .5 / 1.7).toFixed(3); t.d = +(t.h * .3 / 1.7).toFixed(3); } else if (k === 'all') t.w = t.h = t.d = v; else if (k === 'dia') t.w = t.d = v; else t[k] = v; if (o === 'item' && k === 'y') t.auto = false; if (o === 'lv' && !v) delete t[k]; if (e.type === 'range') { e.style.setProperty('--v', fill(v, +e.min, +e.max)); const w = e.parentNode.querySelector('output'), q = e.parentNode.querySelector('.pct input'); if (w) w.textContent = Math.round(v * 10) / 10 + e.dataset.u; if (q) q.value = Math.round(v); } }
+  if (e.type === 'number' || e.type === 'range') { if (e.value === '' || !Number.isFinite(+e.value)) { if (done) e.value = k === 'cm' ? Math.round(t.h * 100) : k === 'all' || k === 'dia' ? t.w : Math.round((t[k] ?? 0) * 100) / 100; return; } let v = +e.value; if (!done && (v < +e.min || v > +e.max)) return; v = clamp(v, +e.min, +e.max); if (k === 'rows' || k === 'treads') v = Math.round(v); if (done) { e.value = v; document.querySelectorAll(`[data-p="${p}"]`).forEach(q => { if (q !== e) { q.value = v; if (q.type === 'range') q.style.setProperty('--v', fill(v, +q.min, +q.max)); } }); } if (k === 'cm') setTall(t, v); else if (k === 'all') t.w = t.h = t.d = v; else if (k === 'dia') t.w = t.d = v; else t[k] = v; if (o === 'item' && k === 'y') t.auto = false; if (o === 'lv' && !v) delete t[k]; if (e.type === 'range') { e.style.setProperty('--v', fill(v, +e.min, +e.max)); const w = e.parentNode.querySelector('output'), q = e.parentNode.querySelector('.pct input'); if (w) w.textContent = Math.round(v * 10) / 10 + e.dataset.u; if (q) q.value = Math.round(v); } }
   else if (e.type === 'text') { if (e.value.trim()) t[k] = e.value; else if (done) e.value = t[k]; } else if (k === 'bar') { t.bar = +e.value; if (t.bar < 3) t.x = clamp(t.x, -BARS[t.bar][1] / 2, BARS[t.bar][1] / 2); t.ch = outlet(t.bar, t.x); } else { t[k] = e.value; if (k === 'type') { const g = GEAR[t.type]; t.angle = g[4]; if (Object.values(GEAR).some(q => q[0] === t.name)) t.name = g[0]; } }
   if (o === 'stage') { buildStage(); buildItems(); if (SHOW_SPACE) paintFloor(); } else if (o === 'item') { buildItems(); if (done && SHOW_SPACE) paintFloor(); }
   buildLights(); buildGuides(); gapInfo(); if ($('meter')) { $('meter').innerHTML = meter(cue()); $('watts').innerHTML = watts(cue()); } if (o === 'lv' || o === 'cue') { forget(cue()); const q = document.querySelector('#panel [data-a=dark]'); if (q) q.textContent = allText(cue()); } draw(true); if (done) { commit(); if (e.tagName === 'SELECT' || k === 'color' && o === 'light' || o === 'stage' && e.type === 'color') renderPanel(); if (o === 'light' && (k === 'bar' || k === 'type')) showLight(); if (o === 'stage' && e.type === 'number' && k !== 'pass') { look(CAMS[hub.camName] ? hub.camName : 'free'); renderPanel(); } if (e.type === 'text') renderPanel(); } }
@@ -95,6 +97,9 @@ $('panel').addEventListener('input', e => { if (e.target.id === 'cast-range') $(
 $('panel').addEventListener('focusin', e => { if (e.target.closest('.pct')) e.target.select(); }); $('panel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.pct')) e.target.blur(); });
 $('panel').addEventListener('change', e => { if (e.target.id === 'cast-range') return setCast(+e.target.value); const c = e.target.dataset.c, v = e.target.checked; if (!c) return setField(e.target, true); if (c === 'measured') { hub.S.stage.temp = !v; commit(); renderPanel(); } else if (c === 'floor') { hub.showFloor = v; draw(); } else if (c === 'follow') { hub.follow = v; showLight(); } else if (c === 'solo') { hub.solo = v; buildLights(); renderPanel(); draw(true); } else if (c === 'guides') { hub.showGuides = v; buildLights(); draw(true); } });
 $('panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a, b.dataset.v); });
+// 이름표 고치기: 엔터와 바깥 누르기는 저장, Esc는 취소. 한글을 조합하는 중의 엔터는 글자를 마치는 것이라 넘긴다
+$('panel').addEventListener('keydown', e => { if (!e.target.closest('.rename') || e.isComposing || e.key !== 'Enter' && e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); saveName(e.key === 'Enter'); document.querySelector('.who .sign')?.focus(); });
+$('panel').addEventListener('focusout', e => { const r = e.target.closest('.rename'); if (r && hub.naming && !r.contains(e.relatedTarget) && document.hasFocus()) saveName(); });
 $('pop').addEventListener('input', e => setField(e.target, false));
 $('pop').addEventListener('change', e => setField(e.target, true));
 $('pop').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a, b.dataset.v); });
