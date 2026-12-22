@@ -1,6 +1,7 @@
 /* 극장 모형: 무대, 벽, 객석, 바깥 */
 import * as THREE from 'three';
 import { PLAN, BOOTH, SEATS, BARS, WINDOWS, WIN, SPEAKER } from './settings.js';
+import { note } from './note.js';
 import { hub, backFloor, sillY, SIDE, SIDE_ROWS, plan, post, sideOf, slope, DECK, BACK, hall, screens, within, hallLine, fc, floorMap } from './core.js';
 import { zone, far } from './shadow.js';
 import { phone, ubox, mats, mat, tex, cube, ucyl, urnd, useat, KEEP, wood, part, lampBody, ink, LAMPBLACK, wipe } from './kit.js';
@@ -79,6 +80,7 @@ function buildBack(stand, plain, grey) {
     for (let k = 0; k <= rows; k++) { const y = .25 + k * .17; box(g, .47, .014, .02, x, y, .635, '#62676c'); if (k % 3 === 1) glow(g, k % 2 ? '#4fd07a' : '#e0533a', .02, .02, .01, x - .19, y + .085, .64); } }); }
   box(tb, 1.4, .04, .55, 0, .76, .3, '#24211f'); [-1, 1].forEach(z => [-1, 1].forEach(x => box(tb, .04, .74, .04, x * .66, .37, .3 + z * .24, '#1a1a1c')));
   box(b, 1.2, .05, .8, .25, .74, .46, '#c79a68'); [-.55, .55].forEach(x => box(b, .04, .72, .7, .25 + x, .36, .46, '#26262a'));
+  { const m = note(unlit); m.position.set(.02, .713, .5); m.rotation.set(Math.PI / 2, 0, -.09); b.add(m); } // 책상 밑. 몸을 낮춰 올려다봐야 보인다
   { const c = new THREE.Group(); c.position.set(.4, .83, .42); c.rotation.x = .16; b.add(c); box(c, .66, .07, .46, 0, 0, 0, '#9ea4a8'); box(c, .58, .02, .4, 0, .035, 0, '#24262b'); for (let k = 0; k < 10; k++) { const x = -.22 + k * .049; box(c, .008, .006, .15, x, .047, .09, '#0c0c0e'); box(c, .022, .025, .03, x, .055, .05 + (k * 7 % 5) * .02, '#d9dadc'); } for (let k = 0; k < 9; k++) box(c, .025, .015, .025, -.02 + (k % 3) * .06, .05, -.14 + Math.floor(k / 3) * .045, k < 3 ? '#e0b53a' : '#b9bcc0'); part(c, ucyl, lit('#c4242c'), .06, .05, .06, -.2, .06, -.12); }
   part(b, urnd, lit('#4a2226'), .44, .05, .42, .4, .44, 1.2); part(b, urnd, lit('#4a2226'), .42, .42, .04, .4, .72, 1.42, .12); [-1, 1].forEach(x => [-1, 1].forEach(z => box(b, .025, .43, .025, .4 + x * .19, .215, 1.2 + z * .17, '#8b8f94')));
   box(b, .66, .92, .7, 1.4, .46, .45, '#1b1c20'); [-1, 1].forEach(x => box(b, .02, .92, .02, 1.4 + x * .33, .46, .8, '#a9adb1')); box(b, .68, .02, .02, 1.4, .92, .8, '#a9adb1');
