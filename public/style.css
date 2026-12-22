@@ -22,7 +22,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px}
 #labels .main{background:#fff;color:#5b0c1f}#labels .so{background:#2b3f9e}#labels .pick{outline:3px solid #ff4d7a}
 #cams{position:absolute;left:0;right:0;top:0;padding:10px;display:flex;gap:6px;overflow-x:auto}
 #cams button{flex:none;background:#2d1b20e6;color:#fff;border-color:#6b474f}#cams button[aria-pressed=true]{background:#fff;color:#5b0c1f}
-#hint{position:absolute;left:12px;right:12px;bottom:8px;margin:0;font-size:14px;color:#f0dcd9;pointer-events:none;text-shadow:0 1px 3px #000}
+#hint{position:absolute;word-break:keep-all;left:12px;right:12px;bottom:8px;margin:0;font-size:14px;color:#f0dcd9;pointer-events:none;text-shadow:0 1px 3px #000}
 aside{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
 #tabs{padding:10px 16px;border-bottom:1px solid var(--line)}#tabs,.pair{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0}
 #panel{overflow-y:auto;padding:16px;flex:1}

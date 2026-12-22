@@ -57,7 +57,10 @@ export function lightMode(on) {
   dressMode(); $('panel').scrollTop = 0; buildLights(); buildGuides(); hub.renderPanel(); draw(true);
   if (on) { const f = hub.follow; hub.follow = true; showLight(); hub.follow = f; } else if (home) { const h = home; home = null; glide(h.pos, h.target, h.fov, () => { hub.camName = h.camName; [...$('cams').querySelectorAll('[data-cam]')].forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === h.camName)); draw(true); }); }
 }
-const HINT = matchMedia('(pointer:coarse)').matches ? ['물건을 눌러 고르고 끌어서 옮기세요. 빈 곳을 끌면 고개를 돌리고, 두 손가락으로 다가가요.', '조명을 누르면 그 빛이 보이는 자리로 옮겨 가요.'] : ['빈 곳 끌기: 둘러보기 · 휠: 다가가기 · W A S D: 이동 · Q E: 아래위 · Shift: 빠르게', '조명을 누르면 그 빛이 보이는 자리로 옮겨 가요. 빈 곳 끌기: 둘러보기 · 휠: 다가가기 · W A S D: 이동'];
+// 줄이 바뀌어도 '무엇: 무엇' 한 묶음은 갈라지지 않게 안쪽 빈칸을 붙는 빈칸으로 바꾼다
+const keys = (say, ...a) => (say ? say + ' ' : '') + a.map(t => t.replace(/ /g, '\u00a0')).join(' · ');
+const HINT = matchMedia('(pointer:coarse)').matches ? [keys('물건을 눌러 고르고 끌어서 옮기세요.', '손가락으로 화면 끌기: 둘러보기', '두 손가락: 확대/축소'), '조명을 누르면 그 빛이 보이는 자리로 옮겨 가요.']
+  : [keys('', '마우스로 화면 끌기: 둘러보기', '휠: 확대/축소', 'W A S D: 이동', 'Q E: 아래위', 'Shift: 빠르게'), keys('조명을 누르면 그 빛이 보이는 자리로 옮겨 가요.', '마우스로 화면 끌기: 둘러보기', '휠: 확대/축소', 'W A S D: 이동')];
 export function dressMode() { const on = hub.tab === 'light'; document.body.classList.toggle('lighting', on); $('mode').hidden = on; $('tabs').hidden = on; $('lighthead').hidden = !on; $('hint').textContent = HINT[+on]; }
 export function look(name) {
   halt();
