@@ -158,11 +158,12 @@ function raiseStage() {
   bakeStage();
   // 천장, 자주색 막: 객석 높이에서 볼 때만 보인다
   roof = new THREE.Group(); hub.stageG.add(roof); const Dz = P[3][1];
-  add(new THREE.ShapeGeometry(shp([P[0], P[1], P[2], P[3], P[L - 3], P[L - 2], P[L - 1]])), new THREE.MeshLambertMaterial({ color: '#1b191b', side: THREE.DoubleSide }), 0, h, 0, -Math.PI / 2, 0, true, roof);
-  add(new THREE.ShapeGeometry(shp([P[1], ...hallLine(1), ...hallLine(-1).reverse(), P[L - 1]])), new THREE.MeshLambertMaterial({ color: '#cfc6bd', side: THREE.DoubleSide }), 0, h + .02, 0, -Math.PI / 2, 0, true, roof);
+  add(new THREE.ShapeGeometry(shp([P[0], P[1], P[2], P[3], P[L - 3], P[L - 2], P[L - 1]])), new THREE.MeshLambertMaterial({ color: '#1b191b', side: THREE.DoubleSide }), 0, h - .015, 0, -Math.PI / 2, 0, true, roof); // 두 천장이 겹치는 곳에서 깜빡이지 않게 무대 쪽을 조금 낮춘다. 객석 쪽은 벽 끝과 딱 맞아야 틈이 없다
+  add(new THREE.ShapeGeometry(shp([P[1], ...hallLine(1), ...hallLine(-1).reverse(), P[L - 1]])), new THREE.MeshLambertMaterial({ color: '#cfc6bd', side: THREE.DoubleSide }), 0, h, 0, -Math.PI / 2, 0, true, roof);
   // 조명창고 천장(s)은 방 너비에 맞춘다. 조금만 넓거나 비켜 있어도 객석 뒤쪽 벽 모서리를 뚫고 나온다
+  // 조명실 천장도 벽보다 조금 안쪽에서 끝낸다. 벽과 딱 맞닿으면 객석 쪽에 흰 점선으로 비친다
   { const F = sillY() - BOOTH.floor, H = hall(1), L = hall(-1), A = [0, H.C[1] - H.C[0] * H.d[1] / H.d[0]], wl = Math.hypot(H.Q[0] - H.P[0], H.Q[1] - H.P[1]), s = add(new THREE.PlaneGeometry(Math.min(2.4, wl - .06), 1.9), lit('#e4e2d2'), ...(p => [p[0], backFloor() + Math.min(h - backFloor(), 2.6), p[1]])(H.go(H.P, wl / 2, 1.09)), 0, 0, false, roof); s.rotation.set(Math.PI / 2, 0, -Math.atan2(...H.d)); s.receiveShadow = false;
-    unlit = hub.S.stage.booth === false; add(new THREE.ShapeGeometry(shp([H.V, H.C, A, L.C, L.V])), lit('#e4e2d2'), 0, Math.min(h, F + 2.55) - .01, 0, -Math.PI / 2, 0, false, roof).receiveShadow = false; unlit = false; }
+    unlit = hub.S.stage.booth === false; add(new THREE.ShapeGeometry(shp([H.V, H.C, A, L.C, L.V].map(q => [q[0] * .97, q[1] * .97 + (H.V[1] + A[1]) / 2 * .03]))), lit('#e4e2d2'), 0, Math.min(h, F + 2.55) - .01, 0, -Math.PI / 2, 0, false, roof).receiveShadow = false; unlit = false; }
   for (let z = -front + 1; z < Dz; z += .9) cube(roof, (z + front) * hub.G.sn / hub.G.cs * 1.9, .1, .06, 0, h - .06, z, '#0e0d0f');
   add(drape(w - .05, .5, Math.round(w * 3.2)), mat('#7c1230'), 0, h - .25, Dz + .06, 0, 0, false, roof);
   rig = new THREE.Group(); hub.stageG.add(rig); BARS.map(([z, len]) => [z - front, len]).forEach(([z, len]) => { const o = part(rig, ucyl, '#1a1a1d', .05, len, .05, 0, hub.S.stage.lamp + .2, z, 0, Math.PI / 2); o.castShadow = false; });
