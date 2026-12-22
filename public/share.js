@@ -38,7 +38,7 @@ const API = document.documentElement.dataset.api || '';
 const mineKeys = () => store.get(KEY + '-mine') || {};
 async function call(path, method = 'GET', body) { const r = await fetch(API + path, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(12000) }), d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(Error(d.error || 'fail'), { status: r.status, say: d.error }); return d; }
 async function pullPlans() { try { const keys = mineKeys(), d = await call('/plans'); board.list = d.plans.map(p => ({ ...p, by: keys[p.i] ? 'me' : '' })); board.state = 'on'; } catch { if (board.state !== 'on') board.state = 'late'; } renderShared(); }
-async function pullNotes() { try { notes.list = (await call('/notes')).notes; notes.state = 'on'; } catch { if (notes.state !== 'on') notes.state = 'late'; } renderNotes(); }
+async function pullNotes() { try { const d = await call('/notes'); if (!d.notes) throw Error('empty'); notes.list = d.notes; notes.state = 'on'; } catch { if (notes.state !== 'on') notes.state = 'late'; } renderNotes(); }
 export async function openBoard() {
   if (API) { board.me = 'me'; board.can = true; pullPlans(); pullNotes(); return; }
   const say = st => { board.state = st; renderShared(); }; let late = setTimeout(() => { if (board.state === 'wait') say('late'); }, 10000);

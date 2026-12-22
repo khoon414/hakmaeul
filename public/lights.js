@@ -4,6 +4,7 @@ import { GEAR, HAZE } from './settings.js';
 import { hub, clamp, fmt, CH, inStage, SHOW_SPACE, cue, outOf, outAll, item, light, spotAt, poly, sides } from './core.js';
 import { phone, ucyl, ink, LAMPBLACK, part, lampBody, wipe } from './kit.js';
 import { firstHit, edge, airMesh, flareMesh } from './haze.js';
+import { soft, room, spot, cast } from './shadow.js';
 
 const maps = new Map();
 function shutter(l) { // 엘립의 셔터와 고보를 빛 모양 그림으로 만든다. 그림의 위쪽이 무대 안쪽
@@ -25,9 +26,9 @@ const glow = l => Math.sqrt(clamp(level(l), 0, 100) / 100);
 export function buildLights(keep) {
   wipe(hub.lightsG); lamps = []; lightTags = []; air = []; const c = cue(); if (!keep) { hub.fading = 0; hub.shown = outAll(c); } hub.hemi.intensity = workNow();
   const lit = l => Math.max(level(l), keep && l.ch ? outOf(c, l.ch) : 0), shape = l => (alone() && l.id === hub.selL ? 2 : 0) + (shutter(l) ? 1 : 0);
-  const live = hub.S.rig.filter(lit).sort((a, b) => shape(b) - shape(a) || power(b, lit(b)) - power(a, lit(a))).slice(0, 16), mapMax = phone ? 2 : 4, max = hub.lite ? 0 : phone ? 1 : 4; let sh = 0;
-  live.forEach(l => { const r = edge(l), s = new THREE.SpotLight(l.color, power(l, level(l)) * r.k, 0, r.a, r.soft, 2), m = shutter(l); s.position.set(...spotAt(l)); s.target.position.set(l.tx, l.ty, l.tz);
-    if (sh < (m ? mapMax : max)) { sh++; s.castShadow = true; s.map = m; s.shadow.mapSize.setScalar(phone ? 512 : 1024); s.shadow.bias = -.002; s.shadow.normalBias = .03; s.shadow.camera.near = .2; s.shadow.camera.far = 40; } hub.lightsG.add(s, s.target); lamps.push([l, s, r.k]); });
+  const live = hub.S.rig.filter(lit).sort((a, b) => shape(b) - shape(a) || power(b, lit(b)) - power(a, lit(a))).slice(0, 16), mapMax = phone ? 2 : 4, real = soft(), max = hub.lite ? 0 : phone ? 1 : real ? 16 : 4; let sh = 0, left = room();
+  live.forEach((l, k) => { const r = edge(l), s = spot(k), m = shutter(l); s.color.set(l.color); s.intensity = power(l, level(l)) * r.k; s.angle = r.a; s.penumbra = r.soft; s.position.set(...spotAt(l)); s.target.position.set(l.tx, l.ty, l.tz);
+    if (sh < (m ? mapMax : max) && left >= (m ? 2 : 1)) { sh++; left -= m ? 2 : 1; cast(s, l, m); } hub.lightsG.add(s, s.target); lamps.push([l, s, r.k]); });
   // 빛 효과. 보통 화면에서는 켜진 조명 모두, 휴대폰에서는 가장 센 몇 개만. 조명 모드에서는 고른 조명의 빛줄기를 꺼져 있어도 보여 준다
   const rigOn = hub.tab === 'light' && hub.showGuides, haze = hub.fx && !hub.lite && !hub.thin, some = haze ? live.slice().sort((a, b) => power(b, lit(b)) - power(a, lit(a))).slice(0, phone ? HAZE.phone : 16) : rigOn ? live.slice() : [], me = rigOn && light(), crowd = Math.min(1, (3 / (some.length || 1)) ** .7), dim = haze ? 1 : .5, flares = new THREE.Group();
   if (me && !some.includes(me)) some.push(me);

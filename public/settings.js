@@ -39,6 +39,8 @@ export const GEAR = { fresnel: ['퍼넬', 650, 8, 35, 24, .7, 1], big: ['큰 퍼
    edge 빛줄기 가장자리: 클수록 흐리다. rim 바닥에 비친 빛: [퍼지는 넓이 배율, 가장자리 0 또렷~1 부드러움] */
 export const HAZE = { beam: .19, lens: .55, size: 1.1, phone: 4, edge: { fresnel: 1.8, big: 1.8, par: 1.4, ellip: .9 },
   rim: { fresnel: [1.05, 1], big: [1.05, 1], par: [1.1, 1], ellip: [1, .03] } };
+// 그림자를 흐리게 하는 렌즈 반지름(m). 클수록 그림자가 더 부드럽다. 엘립은 렌즈가 빛을 또렷하게 모아 주므로 작게 둔다
+export const LENS = { fresnel: .09, big: .11, par: .11, ellip: .035 };
 // 젤라틴 색
 export const GELS = [['없음', '#fff1dc'], ['빨강', '#ff3b2f'], ['주황', '#ff9a3d'], ['노랑', '#ffd84a'], ['초록', '#4fd06a'], ['하늘', '#8cc8ff'], ['파랑', '#3f6bff'], ['보라', '#a45cff'], ['분홍', '#ff8fc0']];
 // 처음에 들어 있는 장면: ['이름', 무대 LED등 밝기, { 채널: 밝기 }, 바뀌는 시간(초)]. M은 메인디머, S는 소디머

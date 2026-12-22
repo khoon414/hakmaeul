@@ -5,6 +5,7 @@ import { hub, $, clamp, sillY, slope, DECK, hall, inStage, SHOW_SPACE, item, lig
 import { view, phone, ink, LAMPBLACK } from './kit.js';
 import { groundAt, settle, buildItems } from './things.js';
 import { walls, outline, roof, rig, buildStage, paintFloor } from './theater.js';
+import { soft } from './shadow.js';
 import { lightTags, buildLights, tags, buildGuides } from './lights.js';
 
 export function rebuild(what = 'all') { // 3D와 계산 결과를 상태에 맞춘다
@@ -20,7 +21,7 @@ const indoors = p => within([p.x, p.z], outline) || lookIn(p);
 function frame(t) { // 바뀐 것이 있을 때만 그린다: 가만히 두면 배터리를 쓰지 않는다
   queued = false; if (!hub.renderer) return; hub.ctl.update(); hub.floorMesh.visible = SHOW_SPACE && hub.showFloor && (hub.camName === 'free' || hub.camName === 'top') && hub.tab !== 'light';
   const outside = !indoors(hub.cam.position); roof.visible = hub.cam.position.y < hub.S.stage.h - .1 && !outside; rig.visible = roof.visible || hub.tab === 'light'; hub.lightsG.children.forEach(o => { if (o.isGroup) o.visible = rig.visible; }); const open = lookIn(); walls.forEach(q => q.g.visible = !(q.out && open) && (hub.cam.position.x - q.x) * q.nx + (hub.cam.position.z - q.z) * q.nz > -.05); hub.renderer.shadowMap.needsUpdate = shadows; shadows = false; hub.renderer.toneMappingExposure = outside ? 2.1 : 1.25; hub.renderer.render(hub.world, hub.cam); placeTags();
-  if (hub.quality === 'auto' && !hub.lite && t - prev < 250) { hub.slow = t - prev > 45 ? hub.slow + 1 : Math.max(0, hub.slow - 1); if (hub.slow > 25 && hub.fx && !hub.thin) { hub.thin = true; hub.slow = 0; buildLights(); draw(); toast('화면이 느려서 빛줄기를 잠시 껐어요.'); } else if (hub.slow > 25) { hub.lite = true; setQuality(); toast('화면이 느려서 그림자를 끄고 가볍게 바꿨어요. 설정 탭에서 바꿀 수 있어요.'); } }
+  if (hub.quality === 'auto' && !hub.lite && t - prev < 250) { hub.slow = t - prev > 45 ? hub.slow + 1 : Math.max(0, hub.slow - 1); if (hub.slow > 25 && hub.fx && !hub.thin) { hub.thin = true; hub.slow = 0; buildLights(); draw(); toast('화면이 느려서 빛줄기를 잠시 껐어요.'); } else if (hub.slow > 25 && soft()) { hub.few = true; hub.slow = 0; buildLights(); draw(true); toast('화면이 느려서 그림자를 가볍게 바꿨어요.'); } else if (hub.slow > 25) { hub.lite = true; setQuality(); toast('화면이 느려서 그림자를 끄고 가볍게 바꿨어요. 설정 탭에서 바꿀 수 있어요.'); } }
   prev = t;
 }
 export function setQuality() { if (hub.quality !== 'auto') hub.lite = hub.quality === 'lite'; hub.renderer.setPixelRatio(hub.lite ? Math.min(1, devicePixelRatio) : Math.min(devicePixelRatio, phone ? 1.5 : 2)); size(); buildLights(); draw(true); }
