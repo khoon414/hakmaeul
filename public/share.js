@@ -5,11 +5,11 @@ import { rebuild, CAMS, look } from './view.js';
 import { btn } from './ui.js';
 
 /* 배치 나누기: 기본값과 다른 것만 골라 압축해서 짧은 코드로 만든다 */
-const SHORT = { kind: 'k', type: 'k', name: 'n', color: 'c', auto: 'a', angle: 'a', sex: 's', pose: 'p', pants: 'q', team: 't', hold: 'o', bar: 'b', work: 'w', fade: 'f', lv: 'l' };
+const SHORT = { kind: 'k', type: 'k', name: 'n', color: 'c', auto: 'a', angle: 'a', sex: 's', pose: 'p', pants: 'q', team: 't', hold: 'o', bar: 'b', work: 'w', fade: 'f', lv: 'l', off: 'x' };
 const tidy = v => typeof v === 'number' ? +v.toFixed(3) : v;
 const slim = (o, base, keep, skip) => Object.fromEntries(Object.entries(o).filter(([k, v]) => !skip.includes(k) && (k === keep || JSON.stringify(tidy(v)) !== JSON.stringify(base[k]))).map(([k, v]) => [SHORT[k] || k, tidy(v)]));
 const wide = (o, names) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).map(([k, v]) => [names.find(q => SHORT[q] === k) || k, v]));
-const ITEM = ['kind', 'name', 'color', 'auto', 'sex', 'pose', 'pants', 'team', 'hold'], LAMP = ['type', 'name', 'color', 'angle', 'bar'], CUE = ['name', 'work', 'fade', 'lv'];
+const ITEM = ['kind', 'name', 'color', 'auto', 'sex', 'pose', 'pants', 'team', 'hold'], LAMP = ['type', 'name', 'color', 'angle', 'bar'], CUE = ['name', 'work', 'fade', 'lv', 'off'];
 const blank = (o = {}) => clean({ stage: {}, items: [], rig: [], scenes: [], ...o });
 function pack(o) {
   const st = blank().stage, items = o.items.map(i => slim(i, blank({ items: [{ kind: i.kind }] }).items[0], 'kind', ['id', 'img'])), rig = l => l.map(q => slim(q, blank({ rig: [{ type: q.type }] }).rig[0], 'type', ['id'])), cues = l => l.map(q => slim(q, blank({ scenes: [{}] }).scenes[0], '', ['id']));

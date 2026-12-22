@@ -1,7 +1,7 @@
 /* 누르고 끄는 동작을 모아 시작하는 곳 */
 import * as THREE from 'three';
 import { WEAR, MAXCAST, PLAN, BARS, GEAR } from './settings.js';
-import { hub, $, clamp, uid, mk, chName, MAXL, outlet, lt, basicRig, mkScene, basicScenes, plan, hall, inStage, edgeD, fits, first, fresh, clean, SHOW_SPACE, MAXITEMS, KEY, store, cue, item, light, spotAt, past, future, saved, commit, travel, hist, toast, poly, overlap, sides, problems, free, narrow, setTall } from './core.js';
+import { hub, $, clamp, uid, mk, chName, flip, offOf, outOf, MAXL, outlet, lt, basicRig, mkScene, basicScenes, plan, hall, inStage, edgeD, fits, first, fresh, clean, SHOW_SPACE, MAXITEMS, KEY, store, cue, item, light, spotAt, past, future, saved, commit, travel, hist, toast, poly, overlap, sides, problems, free, narrow, setTall } from './core.js';
 import './kit.js';
 import { groundAt, buildItems } from './things.js';
 import { buildStage, paintFloor } from './theater.js';
@@ -9,7 +9,7 @@ import { lamps, level, beam, buildLights, goScene, buildGuides } from './lights.
 import { rebuild, draw, setQuality, size, CAMS, gliding, halt, showLight, unlamp, lightMode, dressMode, look, snap, shotAct, shift, init3d } from './view.js';
 import { fill, renderPop } from './ui.js';
 import { cast, team, dress, most, lineUp } from './cast.js';
-import { opened, lampOrder, meter, watts, sheet, allText, allSwitch, forget } from './lamppanel.js';
+import { opened, lampOrder, meter, watts, sheet, allText, allSwitch } from './lamppanel.js';
 import { gapInfo, renderPanel, choose, rename, saveName } from './panels.js';
 import { toCode, fromCode, openCode, copyCode, board, openBoard, renderShared, notes, putPlan, dropPlan } from './share.js';
 
@@ -51,12 +51,13 @@ function act(a, v) {
   else if (a === 'sceneMove') { const k = hub.S.scenes.indexOf(c), to = k + +v; if (!hub.S.scenes[to]) return; hub.S.scenes.splice(k, 1); hub.S.scenes.splice(to, 0, c); }
   else if (a === 'sceneNew') { if (hub.S.scenes.length >= 30) return toast('장면은 30개까지 만들 수 있어요.'); const o = mkScene(`새 장면 ${hub.S.scenes.length + 1}`, 10, {}); hub.S.scenes.push(o); hub.S.scene = o.id; hub.editing = true; }
   else if (a === 'scene' || a === 'step') { const k = hub.S.scenes.indexOf(c), to = a === 'step' ? hub.S.scenes[k + +v]?.id : v; if (!to || to === c.id) return; goScene(to); commit(); renderPanel(); draw(); return; }
-  else if (a === 'sceneAdd') { if (hub.S.scenes.length >= 30) return toast('장면은 30개까지 만들 수 있어요.'); const o = { ...c, id: uid(), name: (c.name + ' 복사').slice(0, 40), lv: { ...c.lv } }; hub.S.scenes.splice(hub.S.scenes.indexOf(c) + 1, 0, o); hub.S.scene = o.id; }
+  else if (a === 'sceneAdd') { if (hub.S.scenes.length >= 30) return toast('장면은 30개까지 만들 수 있어요.'); const o = { ...c, id: uid(), name: (c.name + ' 복사').slice(0, 40), lv: { ...c.lv }, ...offOf(c.off) }; hub.S.scenes.splice(hub.S.scenes.indexOf(c) + 1, 0, o); hub.S.scene = o.id; }
   else if (a === 'sceneDel') { hub.S.scenes = hub.S.scenes.filter(x => x !== c); hub.S.scene = hub.S.scenes[0].id; }
   else if (a === 'gear') return toggleGear();
   else if (a === 'dark') allSwitch(c);
+  else if (a === 'dim') flip(c, v);
   else if (a === 'light') { hub.selL = hub.selL === v || !v ? null : v; $('panel').scrollTop = 0; }
-  else if (a === 'lightAdd' || a === 'lightCopy' && light()) { if (hub.S.rig.length >= MAXL) return toast(`조명은 ${MAXL}대까지 달 수 있어요.`); const o = light(), taken = hub.S.rig.filter(q => q.bar === 1).map(q => q.x); let x = 0; for (let k = 0; k < 40; k++) { x = Math.ceil(k / 2) * .45 * (k % 2 ? -1 : 1); if (Math.abs(x) < BARS[1][1] / 2 && taken.every(q => Math.abs(q - x) > .4)) break; } const l = a === 'lightCopy' ? { ...o, id: uid(), x: +clamp(o.x + (o.x > 3.5 ? -.5 : .5), -9, 9).toFixed(2) } : lt(v, 1, +x.toFixed(2), +(x * .7).toFixed(2), .8); hub.S.rig.push(l); hub.selL = l.id; if (l.ch && !(c.lv[l.ch] > 0)) { c.lv[l.ch] = 80; toast(`${chName(l.ch)}을 80%로 켰어요.`); } $('panel').scrollTop = 0; }
+  else if (a === 'lightAdd' || a === 'lightCopy' && light()) { if (hub.S.rig.length >= MAXL) return toast(`조명은 ${MAXL}대까지 달 수 있어요.`); const o = light(), taken = hub.S.rig.filter(q => q.bar === 1).map(q => q.x); let x = 0; for (let k = 0; k < 40; k++) { x = Math.ceil(k / 2) * .45 * (k % 2 ? -1 : 1); if (Math.abs(x) < BARS[1][1] / 2 && taken.every(q => Math.abs(q - x) > .4)) break; } const l = a === 'lightCopy' ? { ...o, id: uid(), x: +clamp(o.x + (o.x > 3.5 ? -.5 : .5), -9, 9).toFixed(2) } : lt(v, 1, +x.toFixed(2), +(x * .7).toFixed(2), .8); hub.S.rig.push(l); hub.selL = l.id; if (l.ch && !outOf(c, l.ch)) { flip(c, l.ch, true); c.lv[l.ch] ||= 80; toast(`${chName(l.ch)}을 ${Math.round(c.lv[l.ch])}%로 켰어요.`); } $('panel').scrollTop = 0; }
   else if (a === 'lightSee') { const f = hub.follow; hub.follow = true; showLight(); hub.follow = f; return; }
   else if (a === 'lightDel') { hub.S.rig = hub.S.rig.filter(l => l.id !== hub.selL); hub.selL = null; }
   else if (a === 'gel' && light()) light().color = v;
@@ -79,7 +80,7 @@ function act(a, v) {
   else if (a === 'planDel') { board.ask = board.list[v]?.i || ''; return renderShared(); }
   else if (a === 'planKeep') { board.ask = ''; return renderShared(); }
   else if (a === 'planDrop') return dropPlan(board.list[v]);
-  commit(); rebuild(what); if (['light', 'lightAdd', 'lightCopy', 'lightDel', 'rigBasic'].includes(a) || a === 'sub' && ['light', 'lamp'].includes(hub.camName)) showLight();
+  commit(); rebuild(what); if (a === 'dim') $('sw-' + v)?.focus({ preventScroll: true }); if (['light', 'lightAdd', 'lightCopy', 'lightDel', 'rigBasic'].includes(a) || a === 'sub' && ['light', 'lamp'].includes(hub.camName)) showLight();
 }
 let picFor = '';
 $('pic').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f);
@@ -92,7 +93,7 @@ function setField(e, done) { const p = e.dataset.p; if (!p) return; const [o, k]
   if (e.type === 'number' || e.type === 'range') { if (e.value === '' || !Number.isFinite(+e.value)) { if (done) e.value = k === 'cm' ? Math.round(t.h * 100) : k === 'all' || k === 'dia' ? t.w : Math.round((t[k] ?? 0) * 100) / 100; return; } let v = +e.value; if (!done && (v < +e.min || v > +e.max)) return; v = clamp(v, +e.min, +e.max); if (k === 'rows' || k === 'treads') v = Math.round(v); if (done) { e.value = v; document.querySelectorAll(`[data-p="${p}"]`).forEach(q => { if (q !== e) { q.value = v; if (q.type === 'range') q.style.setProperty('--v', fill(v, +q.min, +q.max)); } }); } if (k === 'cm') setTall(t, v); else if (k === 'all') t.w = t.h = t.d = v; else if (k === 'dia') t.w = t.d = v; else t[k] = v; if (o === 'item' && k === 'y') t.auto = false; if (o === 'lv' && !v) delete t[k]; if (e.type === 'range') { e.style.setProperty('--v', fill(v, +e.min, +e.max)); const w = e.parentNode.querySelector('output'), q = e.parentNode.querySelector('.pct input'); if (w) w.textContent = Math.round(v * 10) / 10 + e.dataset.u; if (q) q.value = Math.round(v); } }
   else if (e.type === 'text') { if (e.value.trim()) t[k] = e.value; else if (done) e.value = t[k]; } else if (k === 'bar') { t.bar = +e.value; if (t.bar < 3) t.x = clamp(t.x, -BARS[t.bar][1] / 2, BARS[t.bar][1] / 2); t.ch = outlet(t.bar, t.x); } else { t[k] = e.value; if (k === 'type') { const g = GEAR[t.type]; t.angle = g[4]; if (Object.values(GEAR).some(q => q[0] === t.name)) t.name = g[0]; } }
   if (o === 'stage') { buildStage(); buildItems(); if (SHOW_SPACE) paintFloor(); } else if (o === 'item') { buildItems(); if (done && SHOW_SPACE) paintFloor(); }
-  buildLights(); buildGuides(); gapInfo(); if ($('meter')) { $('meter').innerHTML = meter(cue()); $('watts').innerHTML = watts(cue()); } if (o === 'lv' || o === 'cue') { forget(cue()); const q = document.querySelector('#panel [data-a=dark]'); if (q) q.textContent = allText(cue()); } draw(true); if (done) { commit(); if (e.tagName === 'SELECT' || k === 'color' && o === 'light' || o === 'stage' && e.type === 'color') renderPanel(); if (o === 'light' && (k === 'bar' || k === 'type')) showLight(); if (o === 'stage' && e.type === 'number' && k !== 'pass') { look(CAMS[hub.camName] ? hub.camName : 'free'); renderPanel(); } if (e.type === 'text') renderPanel(); } }
+  buildLights(); buildGuides(); gapInfo(); if ($('meter')) { $('meter').innerHTML = meter(cue()); $('watts').innerHTML = watts(cue()); } if (o === 'lv' || o === 'cue') { const q = document.querySelector('#panel [data-a=dark]'); if (q) q.textContent = allText(cue()); } draw(true); if (done) { commit(); if (e.tagName === 'SELECT' || k === 'color' && o === 'light' || o === 'stage' && e.type === 'color') renderPanel(); if (o === 'light' && (k === 'bar' || k === 'type')) showLight(); if (o === 'stage' && e.type === 'number' && k !== 'pass') { look(CAMS[hub.camName] ? hub.camName : 'free'); renderPanel(); } if (e.type === 'text') renderPanel(); } }
 $('panel').addEventListener('input', e => { if (e.target.id === 'cast-range') $('cast-n').textContent = e.target.value; else if (!e.target.closest('.pct')) setField(e.target, false); });
 $('panel').addEventListener('focusin', e => { if (e.target.closest('.pct')) e.target.select(); }); $('panel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.pct')) e.target.blur(); });
 $('panel').addEventListener('change', e => { if (e.target.id === 'cast-range') return setCast(+e.target.value); const c = e.target.dataset.c, v = e.target.checked; if (!c) return setField(e.target, true); if (c === 'measured') { hub.S.stage.temp = !v; commit(); renderPanel(); } else if (c === 'floor') { hub.showFloor = v; draw(); } else if (c === 'follow') { hub.follow = v; showLight(); } else if (c === 'solo') { hub.solo = v; buildLights(); renderPanel(); draw(true); } else if (c === 'guides') { hub.showGuides = v; buildLights(); draw(true); } });

@@ -43,14 +43,18 @@ function frameUp(pts, dir) {
   let d = 3; pts.forEach(p => { const v = p.clone().sub(mid), z = v.dot(f), y = v.dot(up); d = Math.max(d, Math.abs(v.dot(right)) / tx / .84 - z, y / ty / .7 - z, -y / ty / .82 - z); }); return { pos: mid.clone().addScaledVector(dir, d), target: mid, d };
 }
 const compass = (az, el) => new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-// 조명에서 본 시점: 몸체와 반도어에 가리지 않게 렌즈 바로 앞에 서서 비추는 곳을 가운데에 둔다. 빛이 닿는 동그라미가 다 들어오도록 화면을 넓힌다
+// 조명을 고른 시점: 조명 뒤(객석 쪽)에서 늘 무대 정면을 본다. 위에는 조명 줄, 가운데에는 무대 바닥 전체가 보여서 어디를 비추는지 알 수 있다
+// 높이, 각도, 화면 넓이는 봉마다 하나로 정하고 조명마다 좌우로만 옮긴다. 두 번째 봉보다 앞으로는 가지 않는다: 그 봉의 조명이 화면을 가린다
 function lampView(l) {
-  const from = new THREE.Vector3(...spotAt(l)), to = new THREE.Vector3(l.tx, l.ty, l.tz), dir = to.clone().sub(from), len = dir.length() || .1; dir.normalize(); if (Math.hypot(dir.x, dir.z) < .02) dir.z -= .02; // 바로 아래를 비추면 무대 안쪽이 화면 위로 오게 한다
-  const pos = from.addScaledVector(dir.normalize(), Math.min(.4, len / 2)), side = Math.tan(Math.min(l.angle, 45) * Math.PI / 180) * 1.25 / Math.min(1, hub.cam.aspect);
-  return { pos, target: pos.clone().addScaledVector(dir, Math.max(1.5, len - .4)), fov: clamp(Math.atan(side) * 360 / Math.PI, 45, 85) };
+  const [x, y, z] = spotAt(l), top = hub.S.stage.lamp, edge = hub.G.d / 2, mid = BARS[1][0] - edge, line = Math.max(z, mid), pts = [...hub.G.pts.map(p => [p[0], 0, p[1]]), [0, y + .5, z]], wide = hub.cam.aspect; let best;
+  for (let back = 2.1; back < 7; back += .3) { const h = top * (line + edge + back) / (line + edge); best = null; // 이 높이면 봉이 무대 안쪽 모서리와 겹쳐 보여서 바닥을 가리지 않는다
+    for (let a = 20; a <= 60; a++) { const q = a * Math.PI / 180, c = Math.cos(q), s = Math.sin(q), far = p => (line + back - p[2]) * c - (p[1] - h) * s; let need = 0; for (const p of pts) { const up = ((p[1] - h) * c + (line + back - p[2]) * s) / far(p); need = Math.max(need, far(p) < .3 ? 9 : Math.abs(p[0]) / far(p) / wide / .97, up / .72, -up / .85); } if (!best || need < best.need) best = { need, h, back, c, s, far: far([0, y, z]) }; }
+    if (line < mid + .5 || Math.atan(best.need) * 360 / Math.PI < 60) break; } // 맨 앞 봉은 뒤에 가리는 것이 없어서 무대가 다 들어올 때까지 물러난다. 다른 봉은 물러나면 앞 봉이 가리므로 화면을 넓힌다
+  const fov = clamp(Math.atan(best.need) * 360 / Math.PI, 45, 78), room = Math.tan(fov * Math.PI / 360) * wide * Math.max(.5, best.far) * .84, pos = new THREE.Vector3(Math.sign(x) * Math.max(Math.abs(x) * .3, Math.abs(x) - room), best.h, line + best.back); // 끝에 달린 조명도 화면 안에 들어오게 한다
+  return { pos, target: pos.clone().add(new THREE.Vector3(0, -best.s, -best.c).multiplyScalar(5)), fov };
 }
 const rigView = () => { const y = hub.S.stage.lamp + .4, pts = [...hub.G.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), ...BARS.flatMap(([z, len]) => [-1, 1].map(s => new THREE.Vector3(s * len / 2, y, z - hub.G.d / 2)))]; return frameUp(pts, compass(0, .5)); };
-// 조명을 고르면 그 조명의 시점으로 가고(보던 시점은 before에 적어 둔다), 고른 것을 풀면 보던 시점으로 돌아온다
+// 조명을 고르면 그 조명 뒤로 가고(보던 시점은 before에 적어 둔다), 고른 것을 풀면 보던 시점으로 돌아온다
 let before = null, going = null;
 export function showLight() {
   if (hub.tab !== 'light' || !hub.cam) return; const l = light(); if (!l && hub.camName === 'lamp') return unlamp(); if (!hub.follow) return;
@@ -68,8 +72,8 @@ export function lightMode(on) {
 }
 // 줄이 바뀌어도 '무엇: 무엇' 한 묶음은 갈라지지 않게 안쪽 빈칸을 붙는 빈칸으로 바꾼다
 const keys = (say, ...a) => (say ? say + ' ' : '') + a.map(t => t.replace(/ /g, '\u00a0')).join(' · ');
-const HINT = matchMedia('(pointer:coarse)').matches ? [keys('물건을 눌러 고르고 끌어서 옮기세요.', '손가락으로 화면 끌기: 둘러보기', '두 손가락: 확대/축소'), '조명이나 번호를 누르면 그 조명에서 본 모습이 보여요.']
-  : [keys('', '마우스로 화면 끌기: 둘러보기', '휠: 확대/축소', 'W A S D: 이동', 'Q E: 아래위', 'Shift: 빠르게'), keys('조명이나 번호를 누르면 그 조명에서 본 모습이 보여요.', '마우스로 화면 끌기: 둘러보기', '휠: 확대/축소', 'W A S D: 이동')];
+const HINT = matchMedia('(pointer:coarse)').matches ? [keys('물건을 눌러 고르고 끌어서 옮기세요.', '손가락으로 화면 끌기: 둘러보기', '두 손가락: 확대/축소'), '조명이나 번호를 누르면 그 조명이 비추는 곳이 보여요.']
+  : [keys('', '마우스로 화면 끌기: 둘러보기', '휠: 확대/축소', 'W A S D: 이동', 'Q E: 아래위', 'Shift: 빠르게'), keys('조명이나 번호를 누르면 그 조명이 비추는 곳이 보여요.', '마우스로 화면 끌기: 둘러보기', '휠: 확대/축소', 'W A S D: 이동')];
 export function dressMode() { const on = hub.tab === 'light'; document.body.classList.toggle('lighting', on); $('mode').hidden = on; $('tabs').hidden = on; $('lighthead').hidden = !on; $('hint').textContent = HINT[+on]; }
 export function look(name) {
   halt(); $('unlamp').hidden = true;

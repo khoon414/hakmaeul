@@ -32,6 +32,11 @@ export const olderRig = () => [ // 기본서 2쪽처럼 앞 구역 1·2·3은 �
   ...[[-2.9, 'M1'], [0, 'M2'], [2.9, 'M3']].flatMap(([c, ch]) => [-1.05, 1.05].map(o => lt('fresnel', 1, c + o, c * .95, .9, { ch, angle: 27 }))),
   ...[[-2.2, -.6, 'M4'], [0, -1.7, 'M5'], [2.2, -.6, 'M6']].map(([c, z, ch]) => lt('fresnel', 0, c * 1.2, c, z, { ch, angle: 30 })),
   lt('par', 2, -3.2, -1.2, .3, { color: '#3f6bff', ch: 'S1', name: '밤 소파 왼쪽' }), lt('par', 2, 3.2, 1.2, .3, { color: '#3f6bff', ch: 'S1', name: '밤 소파 오른쪽' }), lt('ellip', 2, 0, -.739, -.533, { ch: 'S2', name: '독백 엘립', angle: 10 })];
+// 디머마다 달린 스위치. 장면의 off에 이름이 있으면 꺼진 것이고, 맞춰 둔 밝기는 그대로 남는다. 다 켜져 있으면 off를 아예 두지 않는다
+export const SWITCHES = ['work', ...CH], isOff = (c, k) => !!c.off?.includes(k), offOf = l => { const off = Array.isArray(l) ? SWITCHES.filter(k => l.includes(k)) : []; return off.length ? { off } : {}; };
+export const setOff = (c, l) => { delete c.off; Object.assign(c, offOf(l)); }, flip = (c, k, on = isOff(c, k)) => setOff(c, on ? (c.off || []).filter(q => q !== k) : [...(c.off || []), k]);
+// 스위치까지 따진, 실제로 나오는 밝기
+export const outOf = (c, k) => isOff(c, k) ? 0 : (k === 'work' ? c.work : c.lv[k]) || 0, outAll = c => ({ work: outOf(c, 'work'), lv: Object.fromEntries(CH.map(k => [k, outOf(c, k)])) });
 export const mkScene = (name, work, lv, fade = 2) => ({ id: uid(), name, work, fade, lv });
 export const basicScenes = () => SCENES.map(([name, work, lv, fade]) => mkScene(name, work, { ...lv }, fade));
 export const olderScenes = () => [mkScene('1장 낮', 14, { M1: 85, M2: 85, M3: 85, M4: 65, M5: 65, M6: 65 }), mkScene('독백', 2, { S2: 100 }), mkScene('암전', 0, {}, 1), mkScene('2장 밤', 3, { S1: 100, M5: 20 }, 3)];
@@ -88,7 +93,7 @@ export function clean(o) { // 저장본이나 붙여넣은 코드는 여기서 �
   const raw = (Array.isArray(o.scenes) ? o.scenes : []).filter(c => c && typeof c === 'object').slice(0, 30), level = (l, k) => n(l?.[k], 0, 100, 0); let rig, scenes;
   if (Array.isArray(o.rig)) {
     rig = o.rig.filter(l => l && Object.hasOwn(GEAR, l.type)).slice(0, MAXL).map(l => { const g = GEAR[l.type]; return { id: uid(), name: str(l.name, g[0]), type: l.type, bar: Math.round(n(l.bar, 0, 3, 1)), x: n(l.x, -15, 15, 0), y: n(l.y, .1, 12, 1.8), z: n(l.z, -15, 20, 3), tx: n(l.tx, -15, 15, 0), ty: n(l.ty, 0, 5, 0), tz: n(l.tz, -15, 15, 0), color: col(l.color, GELS[0][1]), angle: n(l.angle, g[2], g[3], g[4]), ch: CH.includes(l.ch) ? l.ch : '', cl: n(l.cl, 0, 90, 0), cr: n(l.cr, 0, 90, 0), ct: n(l.ct, 0, 90, 0), cb: n(l.cb, 0, 90, 0), gobo: Object.hasOwn(GOBOS, l.gobo) ? l.gobo : '' }; });
-    scenes = raw.map(c => ({ id: uid(), was: c.id, name: str(c.name, '장면'), work: n(c.work, 0, 100, 15), fade: n(c.fade, 0, 20, 2), lv: Object.fromEntries(CH.filter(k => level(c.lv, k)).map(k => [k, level(c.lv, k)])) }));
+    scenes = raw.map(c => ({ id: uid(), was: c.id, name: str(c.name, '장면'), work: n(c.work, 0, 100, 15), fade: n(c.fade, 0, 20, 2), lv: Object.fromEntries(CH.filter(k => level(c.lv, k)).map(k => [k, level(c.lv, k)])), ...offOf(c.off) }));
   } else { // 첫 버전은 장면마다 조명이 따로 있었다: 같은 조명은 한 대로 합쳐 가까운 바튼에 달고, 켜짐과 밝기는 채널로 옮긴다
     rig = []; const seen = new Map(), G0 = plan(stage);
     scenes = raw.map(c => { const lv = {}; (Array.isArray(c.lights) ? c.lights : []).filter(Boolean).slice(0, 8).forEach(l => { const k = [l.x, l.y, l.z, l.tx, l.tz, l.color, l.angle].join(); if (!seen.has(k)) { if (rig.length >= CH.length) return; const z = n(l.z, -15, 20, 3), y = n(l.y, .1, 12, 3), bar = y > 2.5 ? BARS.findIndex(b => Math.abs(b[0] - G0.d / 2 - z) < .8) : -1, ch = CH[rig.length]; seen.set(k, ch); rig.push(lt('big', bar < 0 ? 3 : bar, n(l.x, -15, 15, 0), n(l.tx, -15, 15, 0), n(l.tz, -15, 15, 0), { name: str(l.name, '조명'), y, z, color: col(l.color, '#ffffff'), angle: n(l.angle, 10, 42, 30), ch })); } if (l.on !== false) lv[seen.get(k)] = n(l.power, 0, 100, 60); }); return { id: uid(), was: c.id, name: str(c.name, '장면'), work: n(c.work, 0, 100, 15), fade: 2, lv }; });
@@ -107,7 +112,7 @@ export const cue = () => hub.S.scenes.find(c => c.id === hub.S.scene) || hub.S.s
 hub.sub = 'rig', hub.shown = null, hub.fading = 0; // shown: 지금 화면에 켜져 있는 밝기(장면이 바뀌는 동안에는 두 장면의 사이 값)
 export const spotAt = l => l.bar < 3 ? [l.x, hub.S.stage.lamp, BARS[l.bar][0] - hub.G.d / 2] : [l.x, l.y, l.z];
 export const watt = l => GEAR[l.type][1], onCh = c => hub.S.rig.filter(l => l.ch === c), chWatt = c => onCh(c).reduce((a, l) => a + watt(l), 0);
-export const load = (c, k) => CH.filter(q => q[0] === k && c.lv[q] > 0).reduce((a, q) => a + chWatt(q), 0);
+export const load = (c, k) => CH.filter(q => q[0] === k && outOf(c, q) > 0).reduce((a, q) => a + chWatt(q), 0);
 
 /* 되돌리기 */
 let past = []; let future = []; hub.last = ''; let saved = true;
