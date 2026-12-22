@@ -1,7 +1,7 @@
 /* 화면 그리기, 시점, 캡처 */
 import * as THREE from 'three';
 import { BARS, TURN } from './settings.js';
-import { hub, $, clamp, backFloor, sillY, slope, DECK, hall, inStage, SHOW_SPACE, item, light, spotAt, commit, toast, within, segD } from './core.js';
+import { hub, $, clamp, sillY, slope, DECK, hall, inStage, SHOW_SPACE, item, light, spotAt, commit, toast, within, segD } from './core.js';
 import { view, phone } from './kit.js';
 import { groundAt, settle, buildItems } from './things.js';
 import { walls, outline, roof, rig, buildStage, paintFloor } from './theater.js';
@@ -14,25 +14,27 @@ let queued = false, shadows = true;
 export function draw(sh) { if (sh === true) shadows = true; if (!queued) { queued = true; requestAnimationFrame(frame); } }
 let prev = 0;
 // 바깥벽을 걷어내고 안을 보여 줄지: 건물 위에 있거나, 밖에서 벽 너머로 충분히(약 22도) 내려다볼 때만 걷는다. 그보다 낮으면 막힌 건물로 보인다
-const lookIn = () => { const { x, y, z } = hub.cam.position, up = y - hub.S.stage.h; return up > -.1 && (within([x, z], outline) || up / Math.min(...outline.map((a, i) => segD([x, z], a, outline[(i + 1) % outline.length])[0])) > .4); };
+const lookIn = (p = hub.cam.position) => { const { x, y, z } = p, up = y - hub.S.stage.h; return up > -.1 && (within([x, z], outline) || up / Math.min(...outline.map((a, i) => segD([x, z], a, outline[(i + 1) % outline.length])[0])) > .4); };
+// 극장 안이 보이는 자리인지: 건물 안이거나, 벽을 걷고 들여다보는 중
+const indoors = p => within([p.x, p.z], outline) || lookIn(p);
 function frame(t) { // 바뀐 것이 있을 때만 그린다: 가만히 두면 배터리를 쓰지 않는다
   queued = false; if (!hub.renderer) return; hub.ctl.update(); hub.floorMesh.visible = SHOW_SPACE && hub.showFloor && (hub.camName === 'free' || hub.camName === 'top') && hub.tab !== 'light';
-  roof.visible = hub.cam.position.y < hub.S.stage.h - .1 && hub.camName !== 'door'; rig.visible = roof.visible || hub.tab === 'light'; hub.lightsG.children.forEach(o => { if (o.isGroup) o.visible = rig.visible; }); const open = lookIn(); walls.forEach(q => q.g.visible = !(q.out && open) && (hub.cam.position.x - q.x) * q.nx + (hub.cam.position.z - q.z) * q.nz > -.05); hub.renderer.shadowMap.needsUpdate = shadows; shadows = false; hub.renderer.toneMappingExposure = hub.camName === 'door' ? 2.1 : 1.25; hub.renderer.render(hub.world, hub.cam); placeTags();
+  const outside = !indoors(hub.cam.position); roof.visible = hub.cam.position.y < hub.S.stage.h - .1 && !outside; rig.visible = roof.visible || hub.tab === 'light'; hub.lightsG.children.forEach(o => { if (o.isGroup) o.visible = rig.visible; }); const open = lookIn(); walls.forEach(q => q.g.visible = !(q.out && open) && (hub.cam.position.x - q.x) * q.nx + (hub.cam.position.z - q.z) * q.nz > -.05); hub.renderer.shadowMap.needsUpdate = shadows; shadows = false; hub.renderer.toneMappingExposure = outside ? 2.1 : 1.25; hub.renderer.render(hub.world, hub.cam); placeTags();
   if (hub.quality === 'auto' && !hub.lite && t - prev < 250) { hub.slow = t - prev > 45 ? hub.slow + 1 : Math.max(0, hub.slow - 1); if (hub.slow > 25) { hub.lite = true; setQuality(); toast('화면이 느려서 그림자를 끄고 가볍게 바꿨어요. 설정 탭에서 바꿀 수 있어요.'); } }
   prev = t;
 }
 export function setQuality() { if (hub.quality !== 'auto') hub.lite = hub.quality === 'lite'; hub.renderer.setPixelRatio(hub.lite ? Math.min(1, devicePixelRatio) : Math.min(devicePixelRatio, phone ? 1.5 : 2)); size(); buildLights(); draw(true); }
 function placeTags() { hub.placePop(); const L = $('labels'), v = new THREE.Vector3(), W = view.clientWidth, H = view.clientHeight, all = [...tags, ...lightTags]; while (L.children.length < all.length) L.append(document.createElement('span')); [...L.children].forEach((e, k) => { const g = all[k]; if (!g) return e.remove(); v.copy(g.p).project(hub.cam); e.hidden = v.z > 1; e.textContent = g.t; e.className = g.c || (g.ok ? '' : 'bad'); e.style.transform = `translate(${(v.x + 1) * W / 2}px,${(1 - v.y) * H / 2}px) translate(-50%,-50%)`; }); }
 export function size() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; hub.renderer.setSize(w, h); hub.cam.aspect = w / h; hub.cam.updateProjectionMatrix(); draw(); }
-export const CAMS = { free: '비스듬히', top: '위에서', front: '앞줄', back: '뒷줄', left: '왼쪽 끝 자리', right: '오른쪽 끝 자리', booth: '조명실', door: '극장 입구' };
+export const CAMS = { free: '비스듬히', top: '위에서', front: '앞줄', back: '뒷줄', left: '왼쪽 끝 자리', right: '오른쪽 끝 자리', booth: '조명실', stage: '무대 위' };
 // 시점을 부드럽게 옮긴다. 사용자가 직접 움직이기 시작하면 바로 멈춘다
-let gliding = 0; let home = null; hub.follow = true;
+let gliding = 0, moving = false; let home = null; hub.follow = true;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function glide(pos, target, fov, done) {
   const me = ++gliding, p0 = hub.cam.position.clone(), t0 = hub.ctl.target.clone(), f0 = hub.cam.fov, T = calm.matches ? 0 : 750; let start = 0; [...$('cams').querySelectorAll('[data-cam]')].forEach(b => b.setAttribute('aria-pressed', false));
-  const step = now => { if (me !== gliding) return; start ||= now; const k = T ? clamp((now - start) / T, 0, 1) : 1, e = k * k * (3 - 2 * k); hub.cam.position.lerpVectors(p0, pos, e); hub.ctl.target.lerpVectors(t0, target, e); hub.cam.fov = f0 + (fov - f0) * e; hub.cam.updateProjectionMatrix(); draw(); if (k < 1) requestAnimationFrame(step); else done?.(); }; requestAnimationFrame(step);
+  moving = true; const step = now => { if (me !== gliding) return; start ||= now; const k = T ? clamp((now - start) / T, 0, 1) : 1, e = k * k * (3 - 2 * k); hub.cam.position.lerpVectors(p0, pos, e); hub.ctl.target.lerpVectors(t0, target, e); hub.cam.fov = f0 + (fov - f0) * e; hub.cam.updateProjectionMatrix(); draw(); if (k < 1) requestAnimationFrame(step); else { moving = false; done?.(); } }; requestAnimationFrame(step);
 }
-export const halt = () => { gliding++; };
+export const halt = () => { gliding++; moving = false; };
 // 주어진 점이 모두 화면에 들어오는 가장 가까운 자리. dir은 가운데에서 카메라로 가는 방향
 const FOV = 45;
 function frameUp(pts, dir) {
@@ -69,7 +71,7 @@ export function look(name) {
   if (name === 'free') hub.cam.position.set(.2, .5, .84).normalize().multiplyScalar(need(w * 1.02, h * 1.5) + d * .4).add(t);
   else if (name === 'top') { t.set(0, 0, 0); hub.cam.position.set(0, need(w * 1.15, d * 1.25), .01); }
   else if (name === 'booth') { t.set(0, .7, -.5); hub.cam.position.set(.62, sillY() + .5, hall(1).V[1] + 1.5); }
-  else if (name === 'door') { const H = hall(1), p = H.go(H.M, 6.3, 1.3), q = H.go(H.M, .9, .7); hub.cam.position.set(p[0], backFloor() + 1.5, p[1]); t.set(q[0], backFloor() + .45, q[1]); }
+  else if (name === 'stage') { const z = hub.G.cz + hub.G.R + gap + rows * .45; hub.cam.position.set(0, 1.6, -d * .12); t.set(0, slope(z - hub.G.cz) + DECK - rise + .8, z); } // 무대 가운데에서 조금 뒤에 선 배우의 눈높이에서 객석을 본다
    else hub.cam.position.set(Math.sin(a) * R, slope(R) + DECK - rise + 1.2, hub.G.cz + Math.cos(a) * R);
   hub.ctl.target.copy(t); hub.cam.updateProjectionMatrix(); hub.ctl.update(); [...$('cams').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === name)); buildLights(); draw(true);
 }
@@ -96,7 +98,7 @@ export async function shotAct(a) {
     else if (a === 'shotCopy') { await navigator.clipboard.write([new ClipboardItem({ 'image/png': shot.blob })]); toast('그림을 복사했어요. 채팅에 붙여 넣으세요.'); }
   } catch (e) { if (e?.name !== 'AbortError' && a !== 'shotSend') { console.info(e); toast(a === 'shotSave' ? '저장하지 못했어요. 아래 안내대로 그림에서 바로 저장해 주세요.' : '여기서는 복사가 안 돼요. 그림에서 바로 저장해 주세요.'); } }
 }
-/* 시점 조작. 끌면 서 있는 자리에서 고개만 돌리고(빠르기는 settings.js의 TURN), 휠과 두 손가락 벌리기는 가리킨 곳으로 다가간다.
+/* 시점 조작. 끌면 서 있는 자리에서 고개만 돌리고(빠르기는 settings.js의 TURN), 휠과 두 손가락 벌리기는 보는 방향으로 앞뒤로만 움직인다.
    바로 위에서 내려다볼 때는 지도처럼 밀어서 옮긴다. 마우스 오른쪽 버튼은 그 반대로 한다.
    target은 바라보는 곳, probe는 화면의 한 점이 향하는 방향과 거기 있는 물체까지의 거리 */
 const seen = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
@@ -105,29 +107,42 @@ export function shift(v) {
   const p = hub.cam.position, keep = (at, by, a, b) => clamp(at + by, Math.min(a, at), Math.max(b, at)) - at;
   const d = new THREE.Vector3(keep(p.x, v.x, -25, 25), keep(p.y, v.y, -hub.S.stage.rise + .3, 30), keep(p.z, v.z, -20, 35)); p.add(d); hub.ctl.target.add(d); draw();
 }
+// 확대/축소용 이동. 벽 앞에서 멈추고, 벽을 뚫고 건물 안팎을 오가지 않는다. 정말 움직인 거리를 돌려준다
+const middle = new THREE.Vector3(0, 1, 0), feeler = new THREE.Raycaster(), GAP = .4;
+function travel(v) {
+  const p = hub.cam.position, dir = v.clone(); let far = dir.length(); if (far < 1e-6) return 0; dir.divideScalar(far);
+  const ahead = dir.dot(hub.cam.getWorldDirection(new THREE.Vector3())) > .5, solid = ahead ? [hub.itemsG, hub.stageG] : walls.map(q => q.g); // 뒤나 옆으로 갈 때는 의자와 물건에 걸리지 않게 벽만 본다
+  feeler.set(p, dir); feeler.far = far + GAP; const h = feeler.intersectObjects(solid, true).find(h => seen(h.object)); if (h) far = Math.min(far, Math.max(0, h.distance - GAP));
+  const stage = hub.S.stage, inBox = q => q.x > -25 && q.x < 25 && q.z > -20 && q.z < 35 && q.y > -stage.rise + .3 && q.y < 30, was = [indoors(p), inBox(p)], ok = k => { const q = p.clone().addScaledVector(dir, k); return indoors(q) === was[0] && (inBox(q) || !was[1]); };
+  if (!ok(far)) { let a = 0, b = far; for (let n = 0; n < 6; n++) { const m = (a + b) / 2; if (ok(m)) a = m; else b = m; } far = a; }
+  p.addScaledVector(dir, far); hub.ctl.target.addScaledVector(dir, far); draw(); return far;
+}
 function lookAround(el, probe) {
-  const LOW = -80 * Math.PI / 180, HIGH = 60 * Math.PI / 180, on = new Map(), turn = new THREE.Euler(0, 0, 0, 'YXZ'); let mode = '', from = null, depth = 8, spot = null;
+  const LOW = -80 * Math.PI / 180, HIGH = 60 * Math.PI / 180, on = new Map(), turn = new THREE.Euler(0, 0, 0, 'YXZ'); let mode = '', from = null, depth = 8;
   const me = { enabled: true, target: new THREE.Vector3(), update: () => hub.cam.lookAt(me.target) };
   const pitch = () => turn.setFromQuaternion(hub.cam.quaternion).x, depthAt = p => clamp(probe(p).far || hub.cam.position.distanceTo(me.target), 1, 40);
   const perPx = () => 2 * Math.tan(hub.cam.fov * Math.PI / 360) / el.clientHeight;
   // 화면 두 점 사이의 실제 각도에 TURN을 곱해서 돌린다. 1이면 잡은 곳이 마우스를 그대로 따라온다
   const angle = (v, side, whole) => Math.atan((v - side - whole / 2) * perPx());
   const rotate = (a, b) => { const r = el.getBoundingClientRect(), x = pitch(), k = b.touch ? TURN.touch : TURN.mouse, dx = k * (angle(b.clientX, r.left, r.width) - angle(a.clientX, r.left, r.width)), dy = k * (angle(b.clientY, r.top, r.height) - angle(a.clientY, r.top, r.height)); turn.x = clamp(x + dy, Math.min(LOW, x), HIGH); turn.y += dx / Math.max(.5, Math.cos(x)); turn.z = 0; const far = hub.cam.position.distanceTo(me.target); me.target.copy(new THREE.Vector3(0, 0, -far).applyEuler(turn).add(hub.cam.position)); draw(); };
-  const slide = (dx, dy) => { const k = perPx() * depth; shift(new THREE.Vector3(-dx * k, dy * k, 0).applyQuaternion(hub.cam.quaternion)); };
-  // k배 거리가 되도록 가리킨 곳 쪽으로 옮긴다. 바라보는 방향은 그대로다
-  const near = (hit, k) => { const go = clamp(hit.far * (1 - k), -6, Math.max(0, hit.far - .4)), y = hub.cam.position.clone(); shift(hit.dir.clone().multiplyScalar(go)); hit.far -= hub.cam.position.distanceTo(y) * Math.sign(go); const f = hub.cam.getWorldDirection(new THREE.Vector3()); me.target.copy(hub.cam.position).addScaledVector(f, clamp(hit.far, 1.5, 40)); };
+  const slide = (dx, dy, solid) => { const k = perPx() * depth, v = new THREE.Vector3(-dx * k, dy * k, 0).applyQuaternion(hub.cam.quaternion); if (solid) travel(v); else shift(v); };
+  // 확대/축소: 보는 방향 그대로 앞뒤로만 옮긴다. 한 번에 가는 거리는 물건이 아니라 무대 가운데까지의 거리로 정해서, 앞에 무엇이 있든 고르게 움직인다
+  const reach = () => clamp(hub.cam.position.distanceTo(middle), 3, 12);
+  const zoom = go => { const far = hub.cam.position.distanceTo(me.target), f = hub.cam.getWorldDirection(new THREE.Vector3()), gone = travel(f.clone().multiplyScalar(go)) * Math.sign(go); me.target.copy(hub.cam.position).addScaledVector(f, clamp(far - gone, 1.5, 40)); draw(); return Math.abs(gone) > Math.abs(go) * .5; };
+  // 휠은 갈 거리를 모아 두고 조금씩 나눠서 간다. 다른 조작이 시작되거나(halt) 벽에 막히면 남은 거리는 버린다
+  let left = 0, rolling = -1, last = 0;
+  const roll = now => { if (rolling !== gliding) { left = 0; rolling = -1; return; } const k = calm.matches ? 1 : 1 - Math.exp(-clamp(now - last, 8, 50) / 70), go = Math.abs(left) < .01 ? left : left * k; last = now; left -= go; if (!zoom(go)) left = 0; if (left) requestAnimationFrame(roll); else rolling = -1; };
   const mid = () => { const [a, b] = [...on.values()]; return { clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2, gap: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1 }; };
-  const spotOf = p => { const h = probe(p); return { dir: h.dir, far: h.far || clamp(hub.cam.position.distanceTo(me.target), 1.5, 40) }; };
-  const begin = () => { if (on.size === 2) { from = mid(); spot = spotOf(from); depth = clamp(spot.far, 1, 40); mode = 'two'; } else if (on.size === 1) { from = [...on.values()][0]; const map = pitch() < LOW - .02; mode = (from.button === 2) !== map ? 'slide' : 'turn'; if (mode === 'slide') depth = depthAt(from); } else mode = ''; };
+  const begin = () => { if (on.size === 2) { from = mid(); mode = 'two'; } else if (on.size === 1) { from = [...on.values()][0]; const map = pitch() < LOW - .02; mode = (from.button === 2) !== map ? 'slide' : 'turn'; if (mode === 'slide') depth = depthAt(from); } else mode = ''; };
   const at = e => ({ clientX: e.clientX, clientY: e.clientY, button: on.get(e.pointerId)?.button ?? e.button, touch: e.pointerType !== 'mouse' });
   el.style.touchAction = 'none'; el.addEventListener('contextmenu', e => e.preventDefault());
   el.addEventListener('pointerdown', e => { if (!me.enabled || on.size > 1 || e.button === 1) return; halt(); on.set(e.pointerId, at(e)); el.setPointerCapture(e.pointerId); begin(); if (mode !== 'two') { from.wait = true; } });
   el.addEventListener('pointermove', e => { if (!on.has(e.pointerId)) return; const p = at(e); on.set(e.pointerId, p); if (!me.enabled || !mode) return;
-    if (mode === 'two') { const m = mid(); slide(m.clientX - from.clientX, m.clientY - from.clientY); spot.dir = probe(m).dir; near(spot, from.gap / m.gap); depth = clamp(spot.far, 1, 40); from = m; return; }
+    if (mode === 'two') { const m = mid(); depth = reach(); slide(m.clientX - from.clientX, m.clientY - from.clientY, true); zoom(clamp(Math.log(m.gap / from.gap) * depth, -1, 1)); from = m; return; }
     const dx = p.clientX - from.clientX, dy = p.clientY - from.clientY; if (from.wait && Math.hypot(dx, dy) < (p.touch ? 6 : 3)) return; if (mode === 'turn') rotate(from, p); else slide(dx, dy); from = p; });
   const end = e => { if (on.delete(e.pointerId)) begin(); }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, end);
-  let rolled = null; el.addEventListener('wheel', e => { e.preventDefault(); if (!me.enabled) return; halt(); const d = clamp(e.deltaY * [1, 33, 400][e.deltaMode], -200, 200) * (e.ctrlKey ? 5 : 1);
-    if (!rolled || e.timeStamp - rolled.t > 300 || Math.hypot(e.clientX - rolled.x, e.clientY - rolled.y) > 4) rolled = { ...spotOf(e), x: e.clientX, y: e.clientY }; rolled.t = e.timeStamp; near(rolled, Math.exp(clamp(d, -300, 300) * .0013)); }, { passive: false });
+  el.addEventListener('wheel', e => { e.preventDefault(); if (!me.enabled || on.size || moving) return; const d = clamp(e.deltaY * [1, 33, 400][e.deltaMode] * (e.ctrlKey ? 5 : 1), -200, 200);
+    if (left * d > 0) left = 0; left = clamp(left - d * reach() * .0008, -2, 2); if (rolling !== gliding) { halt(); rolling = gliding; last = performance.now(); requestAnimationFrame(roll); } }, { passive: false });
   return me;
 }
 export function init3d() {
