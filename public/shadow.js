@@ -1,7 +1,7 @@
 /* 실제 같은 그림자: 물체에 가까운 곳은 또렷하고 멀어질수록 흐려진다. 렌즈가 클수록 더 흐리다(settings.js의 LENS).
    three.js의 그림자 계산(getShadow)을 바꿔 끼운다. shadowRadius가 0보다 크면 새 방법, 아니면 원래의 가벼운 방법을 쓴다 */
 import * as THREE from 'three';
-import { LENS, PLAN } from './settings.js';
+import { LENS, FADE, PLAN } from './settings.js';
 import { hub, plan } from './core.js';
 import { phone } from './kit.js';
 
@@ -36,11 +36,21 @@ const SOFT = `
 `;
 const able = !phone && from > 0 && to > from; // 휴대폰은 원래 방법만 쓴다
 // 빛이 닿지 않는 점(빛 원뿔 밖이거나 빛을 등진 면)은 그 조명을 통째로 건너뛴다. 결과는 같고 계산만 준다
-const LIGHTS = 'lights_fragment_begin', TEST = 'directLight.visible && dot( geometryNormal, directLight.direction ) > 0.0'; {
+const LIGHTS = 'lights_fragment_begin', TEST = 'directLight.visible && dot( geometryNormal, directLight.direction ) > 0.0', LUM = 'dot( directLight.color, vec3( 0.2126, 0.7152, 0.0722 ) ) * dot( geometryNormal, directLight.direction )'; {
   let c = THREE.ShaderChunk[LIGHTS]; const at = c.indexOf('getSpotLightInfo('), hit = c.indexOf('RE_Direct( directLight', at);
-  if (at > 0 && hit > 0) { c = c.slice(0, hit) + `if ( ${TEST} ) ` + c.slice(hit); c = c.replace('( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap', `( ${TEST} && receiveShadow ) ? getShadow( spotShadowMap`); }
+  if (at > 0 && hit > 0) { c = c.slice(0, hit) + `if ( ${TEST} ) open += ${LUM}; if ( ${TEST} ) ` + c.slice(hit); c = c.replace('( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap', `( ${TEST} && receiveShadow ) ? getShadow( spotShadowMap`); }
   // 무대 밖의 재료(far)는 그림자 계산을 아예 빼고 만든다
   const own = '( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )\n\t\tspotLightShadow'; c = c.replace(own, own.replace(' )', ' ) && ! defined( FARSIDE )'));
+  /* 그림자 속으로 다른 빛이 들어오면 그림자를 더 옅게 한다. 막힌 빛(held)과 그 자리에 닿은 빛(open)을 재서, 닿은 빛을 최대 FADE만큼 키운다.
+     닿은 빛이 없으면 어두운 그대로이고, 아무리 옅어져도 그림자 밖보다 밝아지지는 않는다. 색은 들어온 빛의 색을 따른다 */
+  const a = c.indexOf('directLight.color *= ', at), b = c.indexOf(';', a), loop = 'SpotLight spotLight;', on = 'defined( USE_SHADOWMAP ) && NUM_SPOT_LIGHT_SHADOWS > 0 && defined( RE_IndirectDiffuse ) && ! defined( FARSIDE )';
+  if (at > 0 && a > 0 && c.includes(loop)) {
+    c = c.slice(0, a) + `shade = ${c.slice(a + 21, b)}; if ( shade < 1.0 ) held += ( 1.0 - shade ) * ${LUM}; directLight.color *= shade` + c.slice(b);
+    c = 'float open = 0.0, held = 0.0, shade = 1.0;\n' + c + `
+#if ${on}
+	if ( held > 0.0 ) { open += dot( irradiance, vec3( 0.2126, 0.7152, 0.0722 ) ); float gain = 1.0 + ${FADE.toFixed(3)} * held / ( held + open ); reflectedLight.directDiffuse *= gain; reflectedLight.indirectDiffuse *= gain; }
+#endif
+`; }
   THREE.ShaderChunk[LIGHTS] = c; }
 if (able) THREE.ShaderChunk[CHUNK] = old.slice(0, from) + 'float getShadowLight(' + old.slice(from + NAME.length, to) + SOFT + old.slice(to);
 
