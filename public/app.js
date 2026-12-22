@@ -46,7 +46,7 @@ function act(a, v) {
   else if (a === 'form') return lineUp(v);
   else if (a === 'castClear') { hub.S.items = hub.S.items.filter(q => q.kind !== 'person'); hub.sel = null; }
   else if (a === 'wear' && i) { [, i.color, i.pants] = WEAR[v]; }
-  else if (a === 'sub') { hub.sub = v; if (v === 'cue') hub.selL = null; $('panel').scrollTop = 0; }
+  else if (a === 'sub') { hub.sub = v; if (v !== 'rig') hub.selL = null; $('panel').scrollTop = 0; }
   else if (a === 'adding' || a === 'editing') { if (a === 'adding') hub.adding = !!v; else hub.editing = !!v; return renderPanel(); }
   else if (a === 'lampStep') { const l = lampOrder(), k = l.findIndex(q => q.id === hub.selL); hub.selL = l[(k + +v + l.length) % l.length]?.id || null; a = 'light'; }
   else if (a === 'sceneMove') { const k = hub.S.scenes.indexOf(c), to = k + +v; if (!hub.S.scenes[to]) return; hub.S.scenes.splice(k, 1); hub.S.scenes.splice(to, 0, c); }
@@ -109,7 +109,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && hub.pop) { hub.pop 
 /* 브라우저의 뒤로, 앞으로 가기는 오른쪽 메뉴에서 열었던 화면 사이를 오간다. 맨 앞의 '문턱'(edge)까지 돌아오면 나갈지 물어본다.
    Claude 안의 페이지는 바깥 창의 기록을 건드리지 않도록 쓰지 않는다 */
 const SITE = !window.claude; let armed = false, going = false, leaving = false;
-const here = () => hub.tab === 'light' ? { tab: hub.tab, sub: hub.sub, selL: hub.sub === 'cue' ? null : hub.selL } : hub.tab === 'place' ? { tab: hub.tab, shelf: hub.shelf, sel: hub.sel } : { tab: hub.tab }, face = v => [v.tab, v.sub, v.shelf && !v.sel ? v.shelf : '', !!v.sel, !!v.selL].join();
+const here = () => hub.tab === 'light' ? { tab: hub.tab, sub: hub.sub, selL: hub.sub === 'rig' ? hub.selL : null } : hub.tab === 'place' ? { tab: hub.tab, shelf: hub.shelf, sel: hub.sel } : { tab: hub.tab }, face = v => [v.tab, v.sub, v.shelf && !v.sel ? v.shelf : '', !!v.sel, !!v.selL].join();
 const dirty = () => past.length + future.length > 0 || !!notes.text.trim();
 function trail() { if (!SITE || !armed || going || !hub.cam) return; const v = here(), old = history.state?.hm; if (old && old !== 'edge' && face(old) === face(v)) history.replaceState({ hm: v }, ''); else if (!old || face(old) !== face(v)) { leaving = false; history.pushState({ hm: v }, ''); } }
 // 브라우저는 사람이 누르기 전에 만든 기록을 건너뛰므로, 처음 누를 때 문턱을 만든다
@@ -132,7 +132,7 @@ if (SITE) {
 let beforeGear = 'place'; const toggleGear = () => { if (hub.tab === 'light') lightMode(false); if (hub.tab === 'save') goTab(beforeGear); else { beforeGear = hub.tab; goTab('save'); } };
 $('gear').onclick = toggleGear;
 const goTab = t => { hub.tab = t; if (hub.tab !== 'place') hub.sel = null; else hub.selL = null; $('panel').scrollTop = 0; buildLights(); buildGuides(); renderPanel(); draw(true); };
-$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) goTab(b.dataset.tab); });
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; if (hub.tab !== 'light') goTab(b.dataset.tab); else if (b.dataset.tab !== hub.sub) act('sub', b.dataset.tab); });
 // 시점 메뉴: 마우스는 올리면 펼쳐지고 벗어나면 조금 뒤 접힌다. 손가락과 키보드는 눌러서 펼친다
 {
   const nav = $('cams'), b = $('cams-btn'), list = $('cams-list'); let timer = 0, by = '';
@@ -148,7 +148,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab
   nav.addEventListener('focusout', e => { if (e.relatedTarget && !nav.contains(e.relatedTarget)) open(false); });
   document.addEventListener('pointerdown', e => { if (!nav.contains(e.target)) open(false); }, true);
 }
-$('mode').onclick = () => lightMode(true); $('leave').onclick = () => lightMode(false); $('seg').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && b.dataset.v !== hub.sub) act('sub', b.dataset.v); });
+$('mode').onclick = () => lightMode(hub.tab !== 'light');
 $('panel').addEventListener('toggle', e => { const d = e.target.dataset?.d; if (d) e.target.open ? opened.add(d) : opened.delete(d); }, true);
 $('snap').onclick = snap; $('shot').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) shotAct(b.dataset.a); }); $('shot').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') shotAct('shotClose'); });
 $('unlamp').onclick = unlamp; $('undo').onclick = () => travel(past, future); $('redo').onclick = () => travel(future, past);

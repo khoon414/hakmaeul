@@ -69,7 +69,7 @@ const pressCam = name => { markCam(name); draw(true); };
 // 조명 모드: 조명 도구만 남기고 물건은 고정한다. 나가면 들어오기 전 시점과 탭으로 돌아간다
 export function lightMode(on) {
   if (on === (hub.tab === 'light') || !hub.cam) return;
-  $('unlamp').hidden = true; if (on) { home = { tab: hub.tab, camName: hub.camName, mark: marked, pos: hub.cam.position.clone(), target: hub.ctl.target.clone(), fov: hub.cam.fov }; hub.tab = 'light'; hub.sub = 'rig'; hub.sel = null; hub.pop = false; } else { hub.tab = home?.tab || 'place'; hub.selL = null; }
+  $('unlamp').hidden = true; if (on) { home = { tab: hub.tab, camName: hub.camName, mark: marked, pos: hub.cam.position.clone(), target: hub.ctl.target.clone(), fov: hub.cam.fov }; hub.sub = hub.tab === 'dim' ? 'dim' : 'rig'; hub.tab = 'light'; hub.sel = null; hub.pop = false; } else { hub.tab = hub.sub === 'dim' ? 'dim' : home?.tab || 'place'; hub.selL = null; }
   dressMode(); $('panel').scrollTop = 0; buildLights(); buildGuides(); hub.renderPanel(); draw(true);
   if (on) { const f = hub.follow; hub.follow = true; showLight(); hub.follow = f; } else if (home) { const h = home; home = null; glide(h.pos, h.target, h.fov, () => { hub.camName = h.camName; pressCam(h.mark); }); }
 }
@@ -77,7 +77,9 @@ export function lightMode(on) {
 const keys = (say, ...a) => (say ? say + ' ' : '') + a.map(t => t.replace(/ /g, '\u00a0')).join(' · ');
 const HINT = matchMedia('(pointer:coarse)').matches ? [keys('물건을 눌러 고르고 끌어서 옮기세요.', '손가락으로 화면 끌기: 둘러보기', '두 손가락: 확대/축소'), '조명이나 번호를 누르면 그 조명이 비추는 곳이 보여요.']
   : [keys('', '마우스로 화면 끌기: 둘러보기', '휠: 확대/축소', 'W A S D: 이동', 'Q E: 아래위', 'Shift: 빠르게'), keys('조명이나 번호를 누르면 그 조명이 비추는 곳이 보여요.', '마우스로 화면 끌기: 둘러보기', '휠: 확대/축소', 'W A S D: 이동')];
-export function dressMode() { const on = hub.tab === 'light'; document.body.classList.toggle('lighting', on); $('mode').hidden = on; $('tabs').hidden = on; $('lighthead').hidden = !on; $('hint').textContent = HINT[+on]; }
+// 위쪽 탭: 자리는 같고, 조명 모드에서는 이름만 바뀐다. 디머는 두 모드에서 같은 화면이다
+const TABS = [[['place', '배치'], ['stage', '무대'], ['dim', '디머']], [['rig', '조명'], ['cue', '장면'], ['dim', '디머']]];
+export function dressMode() { const on = hub.tab === 'light'; document.body.classList.toggle('lighting', on); const m = $('mode'); m.setAttribute('aria-checked', on); m.querySelector('b').textContent = on ? '켜짐' : '꺼짐'; $('tabs').innerHTML = TABS[+on].map(([k, t]) => `<button role="tab" data-tab="${k}">${t}</button>`).join(''); $('hint').textContent = HINT[+on]; }
 export function look(name) {
   halt(); $('unlamp').hidden = true;
   hub.camName = name; const { w, d } = hub.G, { h, rise, gap, rows, step } = hub.S.stage, row = name === 'back' ? rows - 1 : 0, R = hub.G.R + gap + row * .9, a = name === 'left' ? -hub.G.half * .93 : name === 'right' ? hub.G.half * .93 : 0, t = new THREE.Vector3(0, name === 'free' ? 0 : h * .36, name === 'free' ? .3 : -.5);

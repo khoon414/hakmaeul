@@ -20,7 +20,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px}
 #labels span{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;font-weight:600;padding:1px 8px;border-radius:6px;background:#00695b;color:#fff}
 #labels .bad{background:#b3261a}
 #labels .main{background:#fff;color:#5b0c1f}#labels .main{box-shadow:inset 0 0 0 1px #ffffff8c}#labels .pick{outline:3px solid #ff4d7a}@media(pointer:coarse){#labels .main{font-size:15px;padding:4px 10px}}
-#cams{position:absolute;left:10px;top:10px;z-index:3}#cams button{background:#2d1b20e6;color:#fff;border-color:#6b474f}
+#spot{position:absolute;left:10px;top:10px;z-index:3;display:flex;gap:8px;pointer-events:none}#spot>*{pointer-events:auto}#cams{position:relative}#cams button{background:#2d1b20e6;color:#fff;border-color:#6b474f}
 #cams-btn{display:flex;align-items:center;gap:7px;white-space:nowrap}#cams-btn .arrow{transition:transform .15s}#cams-btn[aria-expanded=true] .arrow{transform:rotate(180deg)}#cams-btn[aria-expanded=true]{background:#432930}
 #cams-list{position:absolute;left:0;top:100%;padding-top:6px;min-width:max(100%,150px);display:grid}#cams-list[hidden]{display:none}#cams-list button{border-radius:0;text-align:left;white-space:nowrap;margin-top:-1px;background:#2d1b20f7}#cams-list button:first-child{border-radius:10px 10px 0 0;margin:0}#cams-list button:last-child{border-radius:0 0 10px 10px}#cams-list button:focus-visible{z-index:1}
 #cams-list button[aria-pressed=true]{background:#fff;color:#5b0c1f}@media(hover:hover){#cams-list button:not([aria-pressed=true]):hover{background:#573740}}@media(prefers-reduced-motion:reduce){#cams-btn .arrow{transition:none}}
@@ -51,16 +51,16 @@ li b{flex:none}.ok{color:var(--ok)}.bad{color:var(--bad)}#labels .bad{color:#fff
 .bar1{display:flex;align-items:center;margin-right:-8px}.bar1 b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px}#pop .sign{width:42px;min-height:42px;padding:0;border:0;background:none}#pop .f{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#pop .f>:only-child{grid-column:1/-1;display:flex;align-items:center;gap:10px;white-space:nowrap}#pop input,#pop select{min-height:40px;padding:4px 8px;border-color:transparent;background:var(--soft)}#pop label{font-size:13px}#pop input[type=number]{appearance:textfield;-moz-appearance:textfield}#pop input::-webkit-inner-spin-button{display:none}
 .who2{display:grid;gap:6px;margin-top:6px}.who2 .pair{margin:0}#pop .pair button{min-height:40px;padding:4px}.del.sign{color:var(--bad)}.sign svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 [hidden]{display:none!important}
-#mode,#unlamp{position:absolute;right:12px;bottom:12px;padding:8px 18px;background:#ffd98a;color:#3a1a00;border-color:#ffd98a;font-weight:600;z-index:2}#hint{right:150px}.lighting #hint{right:170px}
+#unlamp{white-space:nowrap;background:#ffd98a;color:#3a1a00;border-color:#ffd98a;font-weight:600}
+/* 조명 모드 켜기/끄기: 두 모드에서 늘 같은 자리에 있다. 꺼지면 어둡고, 켜지면 노랗다 */
+#mode{position:absolute;right:12px;bottom:12px;padding:8px 14px;display:flex;align-items:center;gap:8px;white-space:nowrap;background:#2d1b20f2;color:#fff;border-color:#a98a5c;font-weight:600;z-index:2}#mode b{font-weight:600;color:#d9c3bb}#mode i{width:30px;height:18px;border-radius:9px;background:radial-gradient(circle at 9px 9px,#fff 6px,#0000 6.5px) #80706f}
+#mode[aria-checked=true]{background:#ffd98a;color:#3a1a00;border-color:#ffd98a}#mode[aria-checked=true] b{color:#3a1a00}#mode[aria-checked=true] i{background:radial-gradient(circle at 21px 9px,#fff 6px,#0000 6.5px) #8a4b00}#hint{right:200px}
 .put{display:flex;gap:6px;margin:4px 0 8px}.put input{flex:1;min-width:0}.put button{flex:none}
 .plans{list-style:none;margin:8px 0;padding:0}.plans li{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}.plans span{flex:1;min-width:0;overflow-wrap:anywhere}.plans small{display:block;color:var(--sub);opacity:1}.plans button{flex:none}.plans .del{color:#b3202c;border-color:#b3202c}
 
 /* 조명 모드: 어두운 극장에서 쓰는 조명 콘솔 */
 .lighting aside{color-scheme:dark;--bg:#1a1114;--ink:#f8ece5;--sub:#bda3a0;--line:#3b272d;--soft:#2a1b20;--lamp:#ffd98a;--ok:#ffd98a;--bad:#ff9382;background:var(--bg);color:var(--ink);border-color:#000}
 .lighting aside button[aria-pressed=true],.lighting aside .main{background:var(--lamp);color:#3a1a00;border-color:var(--lamp);font-weight:600}
-#lighthead{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}#lighthead b{font:400 21px/1 "Do Hyeon","Apple SD Gothic Neo",sans-serif;color:var(--lamp);flex:none}
-#seg{display:flex;flex:1;padding:3px;border-radius:10px;background:#0f090b}#lighthead #seg button{flex:1;min-height:38px;border:0;border-radius:8px;background:none;color:var(--sub);padding:4px 8px}#lighthead #seg button[aria-pressed=true]{background:#3b272d;color:#fff}
-#leave{flex:none;background:none;border-color:transparent;color:var(--ink);padding:6px 4px}
 .desk{font-variant-numeric:tabular-nums}.desk h2{font-size:15px;font-weight:600;margin:20px 0 4px}.desk h2 small{font-weight:400;margin-left:8px;color:var(--sub);opacity:1}.desk h3{font-size:14px;font-weight:400;color:var(--sub);margin:18px 0 8px}
 .desk .note{font-size:13.5px;line-height:1.45}.desk .care{margin-top:20px}.desk .now{font-size:14px;color:var(--sub);margin:14px 0 -6px}
 .wide{width:100%;background:var(--lamp);border-color:var(--lamp);color:#3a1a00;font-weight:600}.wide[aria-expanded=true]{background:none;color:var(--ink);border-color:var(--line)}
@@ -87,10 +87,10 @@ li b{flex:none}.ok{color:var(--ok)}.bad{color:var(--bad)}#labels .bad{color:#fff
 .desk .fader .sw{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:40px;padding:4px 9px;border-radius:8px;font-size:14px;font-weight:600;white-space:nowrap}.sw::after{content:"";flex:none;width:26px;height:16px;border-radius:8px;background:radial-gradient(circle at 18px 8px,#fff 5.5px,#0000 6px) #0f7a6a}.sw[aria-pressed=false]::after{background:radial-gradient(circle at 8px 8px,#fff 5.5px,#0000 6px) #8a8587}
 .desk .fader .sw[aria-pressed=true]{background:var(--soft);color:var(--ink);border-color:#0f7a6a}.desk .fader .sw[aria-pressed=false]{background:none;color:var(--sub);border-color:var(--line);font-weight:400}.fader.off>input,.fader.off>.pct{opacity:.42}.fader.off>:focus-within,.fader.off>input:focus{opacity:1}
 .bar{height:8px;border-radius:4px;background:#46313a;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}.bar.bad i{background:var(--bad)}
-@media(max-width:760px){#lighthead{padding:6px 12px}#lighthead b{display:none}.lighting #toast{bottom:auto;top:112px;width:max-content}.lighting main{grid-template-rows:44% minmax(0,1fr)}.desk{padding:12px 16px}}
+@media(max-width:760px){.lighting #toast{bottom:auto;top:112px;width:max-content}.desk{padding:12px 16px}}
 
 /* 배치 메뉴 */
-#tabs button,.pair button{border:0;border-radius:0;background:var(--soft);min-height:44px}#tabs button:first-child,.pair button:first-child{border-radius:10px 0 0 10px}#tabs button:last-child,.pair button:last-child{border-radius:0 10px 10px 0}#tabs button[aria-selected=true],.pair button[aria-pressed=true]{background:var(--red);color:#fff;border-radius:10px;font-weight:600}
+#tabs button,.pair button{border:0;border-radius:0;background:var(--soft);min-height:44px}#tabs button:first-child,.pair button:first-child{border-radius:10px 0 0 10px}#tabs button:last-child,.pair button:last-child{border-radius:0 10px 10px 0}#tabs button[aria-selected=true],.pair button[aria-pressed=true]{background:var(--red);color:#fff;border-radius:10px;font-weight:600}.lighting #tabs button{color:var(--sub)}.lighting #tabs button[aria-selected=true]{background:var(--lamp);color:#3a1a00}
 .pair{margin:8px 0}.pair:has(button){background:var(--soft);border-radius:10px}
 .pic{display:block;flex:none;width:56px;height:56px;background:url(icons.webp) 0 0/auto 100% no-repeat}
 .cast{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cast button{display:flex;align-items:flex-end;gap:8px;padding:6px 10px 0;border:0;border-radius:12px;font-weight:600;overflow:hidden;text-align:left}.cast .pic{width:60px;height:60px}.cast span{align-self:center;padding-bottom:6px}

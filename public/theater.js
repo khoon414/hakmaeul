@@ -66,8 +66,7 @@ function buildBack(stand, plain, grey) {
   const deck = (pts, y, c) => { const o = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1])))), lit(c)); o.rotation.x = -Math.PI / 2; o.position.y = y; o.receiveShadow = true; hub.stageG.add(o); }, s1 = R.go(cr, -well, 0), s2 = add2(s1, back, xe), s3 = add2(cr, back, xe); deck([vl, vr, s1, s2, s3, J], F, carpet); deck([vl, vl2, N2, N1], F + top, '#dcdcb4');
   { const g = inner(vr, cr, back, drop), l = len(vr, cr) / 2 - .47, k = Math.max(-l, Math.min(l, on(g, R.side))); box(g, .9, 2.05, .04, k, drop + 1.03, .02, '#b98a55'); box(g, .28, 1.2, .02, k, drop + 1.15, .045, '#4c3430'); }
   // 가구: 창 앞 책상과 콘솔, 창 왼쪽 구석의 음향 장비, 칸막이벽의 흰 수납장, 뒤쪽 구석의 긴 탁자
-  const b = room([0, z0 + .15], F, 0), rk = frame(add2(add2(vl2, part45, .7), nP, .33), part45), cb = frame(add2(vl2, part45, 1.86), nP), tb = frame(add2(J, part45, -.85), nP);
-  box(cb, .95, .9, .5, 0, .45, .26, '#e4e2da'); box(cb, 1, .04, .54, 0, .92, .27, '#5e2f22'); [-.05, .05].forEach(x => box(cb, .03, .1, .03, x, .62, .53, '#77716a')); box(cb, .015, .84, .01, 0, .45, .515, '#aaa79c');
+  const b = room([0, z0 + .15], F, 0), rk = frame(add2(add2(vl2, part45, .7), nP, .33), part45), tb = frame(add2(J, part45, -.85), nP);
   // 음향 장비: 창 왼쪽 구석에 옆면을 칸막이벽에 붙이고 방 안쪽을 본다. 창 오른쪽 검은 장비(0.92m)보다 살짝 높다
   box(rk, .56, 1.04, .56, 0, .52, .3, '#6b7074'); box(rk, .47, .88, .02, 0, .5, .585, '#17181b'); [.3, .44, .58, .72, .86].forEach(y => box(rk, .46, .012, .02, 0, y, .595, '#6d7378')); for (let k = 0; k < 9; k++) box(rk, .012, .05, .01, -.18 + k * .045, .51, .6, '#cfd2d4'); glow(rk, '#3fd0c0', .1, .025, .02, -.1, .2, .605); box(rk, .34, .08, .3, .04, 1.08, .26, '#24262a');
   // 계단 난간 옆에 있는 조금 높은 오디오 장비. 사진에 없어서 크기와 높이(1.45m)는 어림한 값

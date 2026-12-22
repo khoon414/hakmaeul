@@ -4,7 +4,7 @@ import { phone } from './kit.js';
 import { rebuild, CAMS, look } from './view.js';
 import { btn } from './ui.js';
 
-/* 배치 나누기: 기본값과 다른 것만 골라 압축해서 짧은 코드로 만든다 */
+/* 배치 공유하기: 기본값과 다른 것만 골라 압축해서 짧은 코드로 만든다 */
 const SHORT = { kind: 'k', type: 'k', name: 'n', color: 'c', auto: 'a', angle: 'a', sex: 's', pose: 'p', pants: 'q', team: 't', hold: 'o', bar: 'b', work: 'w', fade: 'f', lv: 'l', off: 'x' };
 const tidy = v => typeof v === 'number' ? +v.toFixed(3) : v;
 const slim = (o, base, keep, skip) => Object.fromEntries(Object.entries(o).filter(([k, v]) => !skip.includes(k) && (k === keep || JSON.stringify(tidy(v)) !== JSON.stringify(base[k]))).map(([k, v]) => [SHORT[k] || k, tidy(v)]));
