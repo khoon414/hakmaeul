@@ -1,0 +1,14 @@
+node_modules/
+.wrangler/
+# 비밀 값은 저장소에 올리지 않아요
+.dev.vars*
+.env*
+# 원본 자료와 사진은 올리지 않아요
+*.skp
+*.pdf
+*.jpg
+*.jpeg
+*.png
+*.heic
+!public/brand/*.png
+.DS_Store

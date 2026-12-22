@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html data-api="/api" lang="ko"><head><meta charset="utf-8">
+<title>학마을 소극장</title>
+<meta name="claude:search" content="부채꼴 소극장 무대를 3D로 미리 보는 도구. 벽, 가구, 배우를 끌어서 배치하고 크기와 방향을 바꾼다. 조명 바튼에 퍼넬, 소파, 엘립을 달아 채널과 전력을 보고, 장면별 밝기를 객석 자리에서 볼 수 있다. Stage planner, set design and lighting previewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="brand/icon.png"><link rel="apple-touch-icon" href="brand/touch.png">
+<meta property="og:title" content="학마을 소극장"><meta property="og:description" content="소극장 무대와 조명을 3D로 미리 꾸며 보세요."><meta property="og:image" content="brand/link.png"><meta property="og:type" content="website">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<header><h1><img src="brand/crane.webp" alt="" width="502" height="233"><span>학마을 소극장</span></h1>
+<div class="hist"><button id="undo" title="되돌리기" disabled><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg><span>되돌리기</span></button><button id="redo" title="다시" disabled><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg><span>다시</span></button><button id="snap" title="캡처" aria-label="캡처"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7.5h4.2L9 5h6l1.8 2.5H21V19H3z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="gear" title="설정" aria-label="설정" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M10.2 5.2L10.5 2.5L13.5 2.5L13.8 5.2L15.5 5.9L17.6 4.2L19.8 6.4L18.1 8.5L18.8 10.2L21.5 10.5L21.5 13.5L18.8 13.8L18.1 15.5L19.8 17.6L17.6 19.8L15.5 18.1L13.8 18.8L13.5 21.5L10.5 21.5L10.2 18.8L8.5 18.1L6.4 19.8L4.2 17.6L5.9 15.5L5.2 13.8L2.5 13.5L2.5 10.5L5.2 10.2L5.9 8.5L4.2 6.4L6.4 4.2L8.5 5.9Z"/></svg></button></div></header>
+<main>
+<section id="view" aria-label="3D 무대">
+  <p id="loading"><img src="brand/logo.webp" alt="학마을 로고" width="502" height="289"><span>3D 무대를 준비하고 있어요…</span></p>
+  <div id="labels" aria-hidden="true"></div><div id="pop" hidden></div>
+  <nav id="cams" aria-label="보는 자리"></nav>
+  <button id="mode">조명 모드</button>
+  <button id="note-btn" title="의견 남기기" aria-label="의견 남기기" aria-expanded="false" aria-controls="note"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  <div id="note" role="dialog" aria-label="의견 남기기" hidden></div>
+  <div id="shot" role="dialog" aria-label="캡처" hidden></div>
+  <p id="hint">물건을 눌러 고르고 끌어서 옮기세요. 빈 곳을 끌면 고개를 돌려요.</p>
+</section>
+<aside>
+  <nav id="tabs" role="tablist">
+    <button role="tab" data-tab="place">배치</button><button role="tab" data-tab="stage">무대</button><button role="tab" data-tab="dim">디머</button>
+  </nav>
+  <div id="lighthead" hidden><b>조명 모드</b><div id="seg"><button data-a="sub" data-v="rig">조명</button><button data-a="sub" data-v="cue">장면</button></div><button id="leave">나가기</button></div>
+  <div id="panel"></div>
+</aside>
+</main>
+<dialog id="ask"></dialog>
+<p id="toast" role="status"></p>
+<input type="file" id="pic" accept="image/*" hidden>
+<script type="module" src="app.js"></script>
+</body></html>
