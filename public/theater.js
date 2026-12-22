@@ -130,7 +130,7 @@ function raiseStage() {
     const at = i => P[s > 0 ? i : (L - i) % L], [A, B, C, D] = [0, 1, 2, 3].map(at), W = wall / 2, g = stand(A, B, -s * hub.G.cs, hub.G.sn);
     const holes = WIN.y1 < h ? WINDOWS.filter(x => x + WIN.w < wall).map(x => s > 0 ? x - W : W - x - WIN.w).sort((a, b) => a - b) : []; let x = -W;
     holes.forEach(a => { panel(g, m, x, a, 0, h); panel(g, m, a, a + WIN.w, 0, WIN.y0); panel(g, m, a, a + WIN.w, WIN.y1, h); windowIn(g, a + WIN.w / 2, WIN.y0, WIN.y1); x = a + WIN.w; }); panel(g, m, x, W, 0, h);
-    if (cloth) panel(g, mat('#17151a'), -W, W, 0, h, .07); // 주름 없이 벽 전체를 덮는 면
+    if (cloth) panel(g, backCloth(), -W, W, 0, h, .07); // 주름 없이 벽 전체를 덮는 면
     if (bt) { const geo = new THREE.PlaneGeometry(wall, h), uv = geo.attributes.uv; for (let k = 0; k < 4; k++) uv.setX(k, uv.getX(k) / 2 + (s > 0 ? .5 : 0)); add(geo, new THREE.MeshLambertMaterial({ map: bt }), 0, h / 2, .11, 0, 0, false, g); }
     if (SPEAKER.x + SPEAKER.w < wall && SPEAKER.y + SPEAKER.h < h) part(g, urnd, '#d9d8d4', SPEAKER.w, SPEAKER.h, SPEAKER.d, s * (SPEAKER.x + SPEAKER.w / 2 - W), SPEAKER.y + SPEAKER.h / 2, SPEAKER.d / 2);
     const q = sideOf(s), w0 = post(), N = hub.S.stage.notch, wing = hub.S.stage.wing, out = .2;
