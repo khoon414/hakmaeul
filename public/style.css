@@ -19,6 +19,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px}
 #labels{isolation:isolate;position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #labels span{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;font-weight:600;padding:1px 8px;border-radius:6px;background:#00695b;color:#fff}
 #labels .bad{background:#b3261a}
+#labels .rod{background:#2d1b20e6;color:#e9d9b8}#labels .rod.on{background:#ffc93c;color:#3a1a00}
 #labels .main{background:#fff;color:#5b0c1f}#labels .main{box-shadow:inset 0 0 0 1px #ffffff8c}#labels .pick{outline:3px solid #ff4d7a}@media(pointer:coarse){#labels .main{font-size:15px;padding:4px 10px}}
 #spot{position:absolute;left:10px;top:10px;z-index:3;display:flex;gap:8px;pointer-events:none}#spot>*{pointer-events:auto}#cams{position:relative}#cams button{background:#2d1b20e6;color:#fff;border-color:#6b474f}
 #cams-btn{display:flex;align-items:center;gap:7px;white-space:nowrap}#cams-btn .arrow{transition:transform .15s}#cams-btn[aria-expanded=true] .arrow{transform:rotate(180deg)}#cams-btn[aria-expanded=true]{background:#432930}

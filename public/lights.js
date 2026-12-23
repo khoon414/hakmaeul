@@ -1,6 +1,6 @@
 /* 조명과 디머 계산 */
 import * as THREE from 'three';
-import { GEAR, HAZE } from './settings.js';
+import { GEAR, HAZE, BARS } from './settings.js';
 import { hub, clamp, fmt, CH, inStage, SHOW_SPACE, cue, outOf, glowOf, outAll, item, light, spotAt, poly, sides } from './core.js';
 import { phone, ucyl, ink, LAMPBLACK, part, lampBody, wipe } from './kit.js';
 import { firstHit, edge, airMesh, flareMesh } from './haze.js';
@@ -36,6 +36,8 @@ export function buildLights(keep) {
   if (me) { const ray = airMesh(0, me, ...line(me), me.angle * Math.PI / 180); ray.o.userData.air = true; ray.set(.6); hub.lightsG.add(ray.o); }
   if (hub.fx && !hub.lite && hub.showGuides) live.slice().sort((a, b) => power(b, lit(b)) - power(a, lit(a))).slice(0, phone ? HAZE.phone : 16).forEach((l, k) => { const f = flareMesh(k, l, ...line(l)); flares.add(f.o); air.push(() => f.set(glow(l))); });
   hub.lightsG.add(flares); air.forEach(f => f());
+  // 조명을 끄는 동안(hub.hang) 걸 수 있는 바튼을 보여 준다. 지금 걸린 바튼은 밝고 굵게
+  if (hub.hang != null) BARS.forEach(([z, len], k) => { const on = k === hub.hang, g = new THREE.Group(), o = part(g, ucyl, new THREE.MeshBasicMaterial({ color: on ? '#ffc93c' : '#8d7440', toneMapped: false }), on ? .1 : .065, len, on ? .1 : .065, 0, hub.S.stage.lamp + .2, z - hub.G.d / 2, 0, Math.PI / 2); o.castShadow = o.receiveShadow = false; hub.lightsG.add(g); lightTags.push({ p: new THREE.Vector3(-len / 2 - .35, hub.S.stage.lamp + .2, z - hub.G.d / 2), t: `${k + 1}번 바튼`, c: 'rod' + (on ? ' on' : '') }); });
   if (!hub.showGuides) return;
   hub.S.rig.forEach(l => { const from = new THREE.Vector3(...spotAt(l)), to = new THREE.Vector3(l.tx, l.ty, l.tz), dir = to.clone().sub(from).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir), on = lit(l);
     // 옆으로 비출 때도 몸통이 기울지 않게 가로축을 수평으로 맞춘다

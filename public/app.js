@@ -48,6 +48,7 @@ function act(a, v) {
   else if (a === 'castClear') { hub.S.items = hub.S.items.filter(q => q.kind !== 'person'); hub.sel = null; }
   else if (a === 'wear' && i) { [, i.color, i.pants] = WEAR[v]; }
   else if (a === 'sub') { hub.sub = v; $('panel').scrollTop = 0; } // 고른 조명과 보던 시점은 그대로 둔다. 장면과 디머를 오가며 그 자리에서 확인할 수 있게
+  else if (a === 'addBar') { hub.addBar = +v; return renderPanel(); } // 새 조명을 달 바튼
   else if (a === 'adding' || a === 'editing') { if (a === 'adding') hub.adding = !!v; else hub.editing = !!v; return renderPanel(); }
   else if (a === 'lampStep') { const l = lampOrder(), k = l.findIndex(q => q.id === hub.selL); hub.selL = l[(k + +v + l.length) % l.length]?.id || null; a = 'light'; }
   else if (a === 'sceneMove') { const k = hub.S.scenes.indexOf(c), to = k + +v; if (!hub.S.scenes[to]) return; hub.S.scenes.splice(k, 1); hub.S.scenes.splice(to, 0, c); }
@@ -59,7 +60,7 @@ function act(a, v) {
   else if (a === 'dark') allSwitch(c);
   else if (a === 'dim') flip(c, v);
   else if (a === 'light') { hub.selL = hub.selL === v || !v ? null : v; $('panel').scrollTop = 0; }
-  else if (a === 'lightAdd' || a === 'lightCopy' && light()) { if (hub.S.rig.length >= MAXL) return toast(`조명은 ${MAXL}대까지 달 수 있어요.`); const o = light(), taken = hub.S.rig.filter(q => q.bar === 1).map(q => q.x); let x = 0; for (let k = 0; k < 40; k++) { x = Math.ceil(k / 2) * .45 * (k % 2 ? -1 : 1); if (Math.abs(x) < BARS[1][1] / 2 && taken.every(q => Math.abs(q - x) > .4)) break; } const l = a === 'lightCopy' ? { ...o, id: uid(), x: +clamp(o.x + (o.x > 3.5 ? -.5 : .5), -9, 9).toFixed(2) } : lt(v, 1, +x.toFixed(2), +(x * .7).toFixed(2), .8); hub.S.rig.push(l); hub.selL = l.id; if (l.ch && !outOf(c, l.ch)) { flip(c, l.ch, true); c.lv[l.ch] ||= 80; toast(`${chName(l.ch)}을 ${Math.round(c.lv[l.ch])}%로 켰어요.`); } $('panel').scrollTop = 0; }
+  else if (a === 'lightAdd' || a === 'lightCopy' && light()) { if (hub.S.rig.length >= MAXL) return toast(`조명은 ${MAXL}대까지 달 수 있어요.`); const o = light(), bar = hub.addBar, taken = hub.S.rig.filter(q => q.bar === bar).map(q => q.x); let x = 0; for (let k = 0; k < 40; k++) { x = Math.ceil(k / 2) * .45 * (k % 2 ? -1 : 1); if (Math.abs(x) < (bar < 3 ? BARS[bar][1] : 9) / 2 && taken.every(q => Math.abs(q - x) > .4)) break; } const l = a === 'lightCopy' ? { ...o, id: uid(), x: +clamp(o.x + (o.x > 3.5 ? -.5 : .5), -9, 9).toFixed(2) } : lt(v, bar, +x.toFixed(2), +(x * .7).toFixed(2), bar ? .8 : -.6); hub.S.rig.push(l); hub.selL = l.id; if (l.ch && !outOf(c, l.ch)) { flip(c, l.ch, true); c.lv[l.ch] ||= 80; toast(`${chName(l.ch)}을 ${Math.round(c.lv[l.ch])}%로 켰어요.`); } $('panel').scrollTop = 0; }
   else if (a === 'lightSee') return showLight(true);
   else if (a === 'lightDel') { hub.S.rig = hub.S.rig.filter(l => l.id !== hub.selL); hub.selL = null; }
   else if (a === 'gel' && light()) light().color = v;
