@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { WEAR, WALLS, MAXCAST, PLAN, BARS, GEAR } from './settings.js';
 import { hub, $, clamp, uid, mk, chName, flip, offOf, outOf, MAXL, outlet, lt, basicRig, mkScene, basicScenes, plan, hall, inStage, edgeD, fits, wallSet, first, fresh, clean, SHOW_SPACE, MAXITEMS, KEY, store, cue, item, light, spotAt, past, future, saved, commit, travel, hist, toast, poly, overlap, sides, problems, free, narrow, setTall } from './core.js';
 import './kit.js';
+import { openFiles, closeFiles, fileAct } from './files.js';
 import { groundAt, buildItems } from './things.js';
 import { buildStage, paintFloor } from './theater.js';
 import { lamps, level, buildLights, goScene, buildGuides, steer } from './lights.js';
@@ -12,7 +13,7 @@ import { fill, renderPop } from './ui.js';
 import { cast, team, dress, most, lineUp } from './cast.js';
 import { opened, lampOrder, meter, watts, sheet, allText, allSwitch, paintBulbs } from './lamppanel.js';
 import { gapInfo, renderPanel, choose, rename, saveName } from './panels.js';
-import { toCode, fromCode, openCode, copyCode, board, openBoard, renderShared, notes, putPlan, dropPlan } from './share.js';
+import { toCode, fromCode, openCode, board, openBoard, renderShared, notes, putPlan, dropPlan } from './share.js';
 
 // 사이트 안에서 띄우는 확인 창. 누른 대답을 돌려준다
 function ask(title, text, yes, no) { return new Promise(done => { const d = $('ask'); if (d.open) d.close(); d.innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><button value="" autofocus>${no}</button><button value="yes" class="main">${yes}</button></div>`; d.returnValue = ''; d.onclick = e => { const b = e.target.closest('button'); if (b) d.close(b.value); else if (e.target === d) d.close(''); }; d.onclose = () => done(d.returnValue === 'yes'); held.clear(); d.showModal(); }); }
@@ -88,10 +89,9 @@ function act(a, v) {
   else if (a === 'gagKeep') { hub.pop = false; return renderPop(); }
   // 숨긴 것은 이 브라우저에만 따로 적어 둔다. 배치(hub.S)에 넣지 않아서 되돌리기나 공유와는 상관없고, 초기화하기로만 돌아온다
   else if (a === 'gagHide') { hub.gagOn = hub.pop = false; store.set(KEY + '-gag', false); renderPop(); buildStage(); draw(true); return toast('숨겼어요. 설정에서 ‘초기화하기’를 했을 때만 다시 나와요.'); }
-  else if (a === 'export') return copyCode();
-  else if (a === 'import') return openCode($('code').value);
+  else if (a === 'import') return openCode($('code').value).then(ok => ok && closeFiles());
   else if (a === 'planPut') return putPlan();
-  else if (a === 'planOpen') { const p = board.list[v]; return p && openCode(p.c, p.n); }
+  else if (a === 'planOpen') { const p = board.list[v]; return p && openCode(p.c, p.n).then(ok => ok && closeFiles()); }
   else if (a === 'planDel') { board.ask = board.list[v]?.i || ''; return renderShared(); }
   else if (a === 'planKeep') { board.ask = ''; return renderShared(); }
   else if (a === 'planDrop') return dropPlan(board.list[v]);
@@ -136,12 +136,12 @@ function openView(v) {
   going = false;
 }
 async function leave() {
-  if (leaving) return; if (dirty()) { const text = !saved ? '이 브라우저에 저장하지 못해서, 나가면 지금 배치가 사라져요. 먼저 설정에서 배치 코드를 복사해 두세요.' : `지금 배치는 이 기기에 저장돼 있어서 다시 열면 그대로 보여요. 하지만 되돌리기 기록${notes.text.trim() ? '과 아직 보내지 않은 의견' : ''}은 사라져요.`; if (!await ask('사이트에서 나갈까요?', text, '나가기', '계속 작업하기')) { history.pushState({ hm: here() }, ''); return; } }
+  if (leaving) return; if (dirty()) { const text = !saved ? '이 브라우저에 저장하지 못해서, 나가면 지금 배치가 사라져요. 먼저 위의 공유 버튼에서 코드를 복사해 두세요.' : `지금 배치는 이 기기에 저장돼 있어서 다시 열면 그대로 보여요. 하지만 되돌리기 기록${notes.text.trim() ? '과 아직 보내지 않은 의견' : ''}은 사라져요.`; if (!await ask('사이트에서 나갈까요?', text, '나가기', '계속 작업하기')) { history.pushState({ hm: here() }, ''); return; } }
   leaving = true; history.back(); setTimeout(() => { if (document.visibilityState === 'visible') toast('뒤로 갈 페이지가 없어요. 탭을 닫으면 나갈 수 있어요.'); }, 900);
 }
 if (SITE) {
   for (const t of ['pointerup', 'keydown']) addEventListener(t, arm, true);
-  addEventListener('popstate', e => { const v = e.state?.hm; if (!v || !hub.S) return; if ($('ask').open) $('ask').close(''); if (v === 'edge') leave(); else openView(v); });
+  addEventListener('popstate', e => { const v = e.state?.hm; if (!v || !hub.S) return; if ($('ask').open) $('ask').close(''); closeFiles(); if (v === 'edge') leave(); else openView(v); });
   addEventListener('beforeunload', e => { if (!leaving && dirty()) { e.preventDefault(); e.returnValue = ''; } }); // 이 창의 문구는 브라우저가 정한다
 }
 let beforeGear = 'place'; const toggleGear = () => { if (hub.tab === 'light') lightMode(false); if (hub.tab === 'save') goTab(beforeGear); else { beforeGear = hub.tab; goTab('save'); } };
@@ -166,6 +166,8 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab
 $('mode').onclick = () => lightMode(hub.tab !== 'light');
 $('panel').addEventListener('toggle', e => { const d = e.target.dataset?.d; if (d) e.target.open ? opened.add(d) : opened.delete(d); }, true);
 $('snap').onclick = snap; $('shot').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) shotAct(b.dataset.a); }); $('shot').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') shotAct('shotClose'); });
+for (const k of ['save', 'share']) $(k).onclick = () => { if (!hub.S || !hub.cam) return; held.clear(); openFiles(k); };
+$('files').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && !fileAct(b.dataset.a, b.dataset.v)) act(b.dataset.a, b.dataset.v); });
 $('unlamp').onclick = unlamp; $('undo').onclick = () => travel(past, future); $('redo').onclick = () => travel(future, past);
 /* WASD로 걷듯이 움직이기. e.code는 키의 자리라서 한글 입력 상태(ㅈㅁㄴㅇ)에서도 같다 */
 const WALK = { KeyW: [0, 0, 1], KeyS: [0, 0, -1], KeyA: [-1, 0, 0], KeyD: [1, 0, 0], KeyE: [0, 1, 0], KeyQ: [0, -1, 0] }, held = new Set(); let walking = false, fast = false;
