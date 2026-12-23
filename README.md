@@ -43,7 +43,7 @@
   - `theater.js`: 극장 모형
   - `view.js`: 화면, 시점, 캡처
   - `panels.js`, `ui.js`, `app.js`: 메뉴와 버튼
-  - `share.js`: 의견, 배치 코드와 함께 쓰는 목록
+  - `share.js`: 의견, 배치 코드와 공유 목록
   - `files.js`: 맨 위의 저장 버튼과 공유 버튼이 여는 창
   - `core.js`, `kit.js`: 여러 파일이 함께 쓰는 것
 - `public/style.css`, `public/index.html`: 화면 모양

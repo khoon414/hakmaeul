@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { WEAR, WALLS, MAXCAST, PLAN, BARS, GEAR } from './settings.js';
 import { hub, $, clamp, uid, mk, chName, flip, offOf, outOf, MAXL, outlet, lt, basicRig, mkScene, basicScenes, plan, hall, inStage, edgeD, fits, wallSet, first, fresh, clean, SHOW_SPACE, MAXITEMS, KEY, store, cue, item, light, spotAt, past, future, saved, commit, travel, hist, toast, poly, overlap, sides, problems, free, narrow, setTall } from './core.js';
 import './kit.js';
-import { openFiles, closeFiles, fileAct } from './files.js';
+import { openFiles, closeFiles, fileAct, guard } from './files.js';
 import { groundAt, buildItems } from './things.js';
 import { buildStage, paintFloor } from './theater.js';
 import { lamps, level, buildLights, goScene, buildGuides, steer } from './lights.js';
@@ -28,11 +28,15 @@ async function raiseWalls() {
   hub.S.items.push(...add); hub.S.items.forEach(q => { if (q.set) q.color = color; }); hub.sel = null; hub.pop = false; commit(); rebuild('items'); toast(add.length ? `벽 ${add.length}장을 세웠어요. ‘되돌리기’를 누르면 없어져요.` : '벽 색을 모두 바꿨어요.');
 }
 async function resetAll() {
-  if (!await ask('모두 처음 상태로 돌릴까요?', '놓은 물건과 배우, 조명과 디머, 장면, 벽과 바닥 색, 극장 치수가 모두 처음 값으로 돌아가요. 의견과 함께 쓰는 배치 목록은 지워지지 않아요.', '초기화하기', '그만두기')) return;
+  if (!await guard('모두 처음 상태로 돌릴까요?', '놓은 물건과 배우, 조명과 디머, 장면, 벽과 바닥 색, 극장 치수가 모두 처음 값으로 돌아가요. 저장한 데이터와 의견, 공유 목록은 지워지지 않아요.', '초기화하기', true)) return;
   hub.S = first(); hub.sel = hub.selL = null; hub.pop = hub.solo = false; hub.follow = hub.showGuides = hub.gagOn = true; store.set(KEY + '-gag', true); commit(); rebuild(); look('free'); toast('처음 상태로 돌렸어요. ‘되돌리기’를 누르면 전으로 돌아가요.');
 }
 function setCast(n) { const t = team()[0]?.team; cast.n = clamp(n, 1, t ? most(t) : MAXCAST); if (t) lineUp(t, false, true); else renderPanel(); }
-function act(a, v) {
+// 한꺼번에 많이 지우거나 바꾸는 버튼. 저장하지 않은 배치이면 먼저 묻는다: [묻는 말, 무엇이 사라지는지, 버튼 글자]
+const WIPES = { clear: ['무대를 비울까요?', '물건과 배우가 모두 사라져요.', '비우기'], clearThings: ['도구를 모두 삭제할까요?', '놓은 물건이 모두 사라져요.', '삭제하기'], castClear: ['배우를 모두 치울까요?', '놓은 배우가 모두 사라져요.', '치우기'],
+  rigBasic: ['기본 조명으로 바꿀까요?', '지금 단 조명과 장면이 모두 기본값으로 바뀌어요.', '바꾸기'], rigClear: ['조명을 모두 뗄까요?', '지금 단 조명이 모두 사라져요.', '떼기'] };
+function act(a, v, sure) {
+  if (Object.hasOwn(WIPES, a) && !sure) return void guard(...WIPES[a]).then(ok => ok && act(a, v, true));
   const i = item(), c = cue(), s = hub.S.stage, g = hub.G; let what = 'items';
   if (a === 'add') { if (hub.S.items.length >= MAXITEMS) return toast('물건과 배우는 모두 120개까지 놓을 수 있어요.'); const [kind, sex] = v.split(':'), o = mk(kind, 0, 0, 0, sex ? { ...dress(sex === 'f' ? 5 : 0, sex), id: uid() } : {}); // 빈자리를 앞쪽부터 찾는다
     let best = null; for (let z = g.d / 2 - 1.4; z > -g.d / 2 && !best; z -= .3) for (let k = 0; k * .3 < g.w / 2; k++) { for (const sg of [1, -1]) { const t = { ...o, x: k * .3 * sg, z }; if (fits(poly(t)) && !hub.S.items.some(q => overlap(poly(t), poly(q)))) { best = best || t; break; } } if (best) break; }
