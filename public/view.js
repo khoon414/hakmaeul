@@ -3,13 +3,13 @@ import * as THREE from 'three';
 import { BARS, TURN } from './settings.js';
 import { hub, $, clamp, sillY, slope, DECK, hall, inStage, SHOW_SPACE, item, light, spotAt, commit, toast, within, segD, outlet, chName, wallSet } from './core.js';
 import { view, phone, ink, LAMPBLACK } from './kit.js';
-import { groundAt, settle, buildItems } from './things.js';
+import { groundAt, settle, carry, buildItems } from './things.js';
 import { walls, outline, roof, rig, buildStage, paintFloor } from './theater.js';
 import { soft } from './shadow.js';
 import { lightTags, buildLights, tags, buildGuides } from './lights.js';
 
 export function rebuild(what = 'all') { // 3D와 계산 결과를 상태에 맞춘다
-  if (what === 'all') buildStage(); if (what === 'drag') { hub.S.items.forEach(settle); hub.itemsG.children.forEach((g, k) => { const i = hub.S.items[k]; g.position.set(i.x, i.y, i.z); g.rotation.y = i.r * Math.PI / 180; }); } else buildItems(); if (what !== 'drag') { if (SHOW_SPACE) paintFloor(); buildLights(); } buildGuides(); if (what !== 'drag') hub.renderPanel(); else hub.gapInfo(); draw(true);
+  if (what === 'all') buildStage(); if (what === 'drag') { hub.S.items.forEach(settle); carry(); hub.itemsG.children.forEach((g, k) => { const i = hub.S.items[k]; g.position.set(i.x, i.y, i.z); g.rotation.y = i.r * Math.PI / 180; }); } else buildItems(); if (what !== 'drag') { if (SHOW_SPACE) paintFloor(); buildLights(); } buildGuides(); if (what !== 'drag') hub.renderPanel(); else hub.gapInfo(); draw(true);
 }
 let queued = false, shadows = true;
 export function draw(sh) { if (sh === true) shadows = true; if (!queued) { queued = true; requestAnimationFrame(t => { pace(t - prev); frame(t); }); } }
@@ -36,7 +36,8 @@ export function setQuality() { if (hub.quality !== 'auto') hub.lite = hub.qualit
 // 회전 버튼: 고른 물건 옆에 떠 있고, 잡아 끌면 물건이 손을 따라 단계 없이 돈다
 const spin = document.createElement('button'); spin.id = 'spin'; spin.hidden = true; spin.setAttribute('aria-label', '잡고 끌어서 돌리기'); spin.title = '잡고 끌어서 돌리기'; spin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v5h-5M19.4 10a8 8 0 1 0 .4 4.6"/></svg><output></output>'; view.append(spin); let turning = null, side = 1;
 const spinAt = (i, s) => { const a = i.r * Math.PI / 180, l = s * (i.w / 2 + .3); return new THREE.Vector3(i.x + Math.cos(a) * l, i.y + Math.min(i.h / 2, .8), i.z - Math.sin(a) * l); };
-function placeSpin() { const i = hub.tab === 'place' && item(); spin.hidden = !i; if (!i) return; const W = view.clientWidth, H = view.clientHeight, R = spin.offsetWidth / 2, box = hub.pop ? $('pop').getBoundingClientRect() : null, v0 = view.getBoundingClientRect();
+// 소주병은 손잡이가 병을 가려서 회전 버튼으로만 돌린다
+function placeSpin() { const i = hub.tab === 'place' && item(); spin.hidden = !i || i.kind === 'soju'; if (spin.hidden) return; const W = view.clientWidth, H = view.clientHeight, R = spin.offsetWidth / 2, box = hub.pop ? $('pop').getBoundingClientRect() : null, v0 = view.getBoundingClientRect();
   const on = s => { const v = spinAt(i, s).project(hub.cam), x = (v.x + 1) * W / 2, y = (1 - v.y) * H / 2, cx = clamp(x, R + 6, W - R - 6), cy = clamp(y, R + 6, H - R - 6), hit = box && cx + R > box.left - v0.left && cx - R < box.right - v0.left && cy + R > box.top - v0.top && cy - R < box.bottom - v0.top; return { x: cx, y: cy, off: v.z > 1 ? 1e6 : Math.hypot(cx - x, cy - y) + (hit ? 5e3 : 0) }; };
   if (!turning) { const p = on(1), q = on(-1); side = p.off === q.off ? (p.x >= q.x ? 1 : -1) : p.off < q.off ? 1 : -1; } const p = on(side); spin.style.visibility = p.off >= 1e6 ? 'hidden' : ''; spin.style.transform = `translate(${p.x - R}px,${p.y - R}px)`; }
 { const rc = new THREE.Raycaster(), hit = new THREE.Vector3(), plane = new THREE.Plane(), norm = v => ((v % 360) + 540) % 360 - 180;
@@ -229,7 +230,7 @@ export function init3d() {
     // 바닥에 닿은 점이 화면에서 마우스와 같은 만큼만 움직인다. 낮은 각도에서는 조금만 올려도 바닥에서 아주 멀어지므로 한 번에 가는 거리를 제한한다
     const o = new THREE.Vector3(drag.x, i.y, drag.z), H = el.clientHeight, unit = 2 * o.distanceTo(hub.cam.position) * Math.tan(hub.cam.fov * Math.PI / 360) / H, ux = (pt.x - drag.mx) * H * hub.cam.aspect / 2, uy = (pt.y - drag.my) * H / 2, most = Math.hypot(ux, uy) * unit * 2; pt.x += drag.px; pt.y += drag.py; rc.setFromCamera(pt, hub.cam); plane.set(new THREE.Vector3(0, 1, 0), -i.y);
     let vx, vz; if (rc.ray.intersectPlane(plane, hit)) { vx = hit.x - o.x; vz = hit.z - o.z; } else { const f = hub.cam.getWorldDirection(new THREE.Vector3()), l = Math.hypot(f.x, f.z) || 1; vx = (f.x * uy * 2 - f.z * ux) * unit / l; vz = (f.z * uy * 2 + f.x * ux) * unit / l; }
-    const far = Math.hypot(vx, vz), k = far > most ? most / far : 1, g = e.altKey ? .01 : .05, snap = v => +(Math.round(v / g) * g).toFixed(2), who = i.kind === 'person'; let x = o.x + vx * k, z = o.z + vz * k; if (!who) { x = clamp(x, -hub.G.w / 2 - .5, hub.G.w / 2 + .5); z = clamp(z, -hub.G.d / 2 - .5, hub.G.d / 2 + .5); }
+    const far = Math.hypot(vx, vz), k = far > most ? most / far : 1, g = e.altKey || i.kind === 'soju' ? .01 : .05, snap = v => +(Math.round(v / g) * g).toFixed(2), who = i.kind === 'person'; let x = o.x + vx * k, z = o.z + vz * k; if (!who) { x = clamp(x, -hub.G.w / 2 - .5, hub.G.w / 2 + .5); z = clamp(z, -hub.G.d / 2 - .5, hub.G.d / 2 + .5); }
     if (who && !inStage([x, z]) && groundAt(snap(x), snap(z)) === null) { Object.assign(drag, hold({ x: drag.x, y: i.y, z: drag.z }, e)); return; }
     const y = i.y, nx = snap(x), nz = snap(z); drag.x = x; drag.z = z; drag.mx = pt.x - drag.px; drag.my = pt.y - drag.py; if (nx !== i.x || nz !== i.z) { i.x = nx; i.z = nz; rebuild('drag'); } if (k < 1 || i.y !== y || !who) Object.assign(drag, hold({ x, y: i.y, z }, e)); });
   const up = e => { if (drag && e.pointerId === drag.id) { const m = drag.moved, l = drag.l, see = drag.fresh, from = drag.bar; drag = null; hub.hang = null; hub.ctl.enabled = true; if (m) { commit(); rebuild('items'); if (from !== undefined && l.bar !== from) toast(`${l.bar + 1}번 바튼으로 옮겼어요. 채널은 ${chName(l.ch)}이에요.`); } else if (!l && e.type === 'pointerup') { hub.pop = true; hub.renderPop(); } else if (see && e.type === 'pointerup') showLight(); } else if (down && e.type === 'pointerup' && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) { aim(e); if (hub.tab === 'light') { const id = tagAt(e); if (id) { pickLamp(id); showLight(); } else if (hub.selL && hub.sub === 'rig') { hub.selL = null; buildLights(); hub.renderPanel(); draw(true); if (hub.camName === 'lamp') unlamp(); } } else { const gag = onGag(), id = !gag && pick() || null; hub.choose(id); hub.pop = gag ? 'gag' : !!id; hub.renderPop(); } } down = null; };

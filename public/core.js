@@ -139,7 +139,7 @@ export const load = (c, k) => CH.filter(q => q[0] === k && outOf(c, q) > 0).redu
 
 /* 되돌리기 */
 let past = []; let future = []; hub.last = ''; let saved = true;
-export function commit() { const now = JSON.stringify(hub.S); if (now === hub.last) return; past.push(hub.last); if (past.length > 60) past.shift(); future = []; hub.last = now; saved = store.set(KEY, hub.S); hist(); }
+export function commit() { hub.carry?.(); const now = JSON.stringify(hub.S); if (now === hub.last) return; past.push(hub.last); if (past.length > 60) past.shift(); future = []; hub.last = now; saved = store.set(KEY, hub.S); hist(); }
 export function travel(a, b) { if (!a.length) return; b.push(hub.last); hub.last = a.pop(); hub.S = JSON.parse(hub.last); saved = store.set(KEY, hub.S); if (!item()) hub.sel = null; if (!light()) hub.selL = null; hist(); hub.rebuild(); hub.draw(); }
 export function hist() { $('undo').disabled = !past.length; $('redo').disabled = !future.length; }
 let tt; export const toast = m => { $('toast').textContent = m; clearTimeout(tt); tt = setTimeout(() => $('toast').textContent = '', 3500); };

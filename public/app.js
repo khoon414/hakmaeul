@@ -4,7 +4,7 @@ import { WEAR, WALLS, MAXCAST, PLAN, BARS, GEAR } from './settings.js';
 import { hub, $, clamp, uid, mk, chName, flip, offOf, outOf, MAXL, outlet, lt, basicRig, mkScene, basicScenes, plan, hall, inStage, edgeD, fits, wallSet, first, fresh, clean, SHOW_SPACE, MAXITEMS, KEY, store, cue, item, light, spotAt, past, future, saved, commit, travel, hist, toast, poly, overlap, sides, problems, free, narrow, setTall } from './core.js';
 import './kit.js';
 import { openFiles, closeFiles, fileAct, guard } from './files.js';
-import { groundAt, buildItems } from './things.js';
+import { groundAt, shelfSpot, buildItems } from './things.js';
 import { buildStage, paintFloor } from './theater.js';
 import { lamps, level, buildLights, goScene, buildGuides, steer } from './lights.js';
 import { beam } from './haze.js';
@@ -32,21 +32,20 @@ async function resetAll() {
   hub.S = first(); hub.sel = hub.selL = null; hub.pop = hub.solo = false; hub.follow = hub.showGuides = hub.gagOn = true; store.set(KEY + '-gag', true); commit(); rebuild(); look('free'); toast('처음 상태로 돌렸어요. ‘되돌리기’를 누르면 전으로 돌아가요.');
 }
 function setCast(n) { const t = team()[0]?.team; cast.n = clamp(n, 1, t ? most(t) : MAXCAST); if (t) lineUp(t, false, true); else renderPanel(); }
-// 한꺼번에 많이 지우거나 바꾸는 버튼. 저장하지 않은 배치이면 먼저 묻는다: [묻는 말, 무엇이 사라지는지, 버튼 글자]
-const WIPES = { clear: ['무대를 비울까요?', '물건과 배우가 모두 사라져요.', '비우기'], clearThings: ['도구를 모두 삭제할까요?', '놓은 물건이 모두 사라져요.', '삭제하기'], castClear: ['배우를 모두 치울까요?', '놓은 배우가 모두 사라져요.', '치우기'],
-  rigBasic: ['기본 조명으로 바꿀까요?', '지금 단 조명과 장면이 모두 기본값으로 바뀌어요.', '바꾸기'], rigClear: ['조명을 모두 뗄까요?', '지금 단 조명이 모두 사라져요.', '떼기'] };
+// 조명을 한꺼번에 떼거나 바꾸는 버튼. 저장하지 않은 배치이면 먼저 묻는다. 도구와 배우를 지우는 버튼은 묻지 않는다(되돌리기로 한 번에 돌아온다): [묻는 말, 무엇이 사라지는지, 버튼 글자]
+const WIPES = { rigBasic: ['기본 조명으로 바꿀까요?', '지금 단 조명과 장면이 모두 기본값으로 바뀌어요.', '바꾸기'], rigClear: ['조명을 모두 뗄까요?', '지금 단 조명이 모두 사라져요.', '떼기'] };
 function act(a, v, sure) {
   if (Object.hasOwn(WIPES, a) && !sure) return void guard(...WIPES[a]).then(ok => ok && act(a, v, true));
   const i = item(), c = cue(), s = hub.S.stage, g = hub.G; let what = 'items';
   if (a === 'add') { if (hub.S.items.length >= MAXITEMS) return toast('물건과 배우는 모두 120개까지 놓을 수 있어요.'); const [kind, sex] = v.split(':'), o = mk(kind, 0, 0, 0, sex ? { ...dress(sex === 'f' ? 5 : 0, sex), id: uid() } : {}); // 빈자리를 앞쪽부터 찾는다
-    let best = null; for (let z = g.d / 2 - 1.4; z > -g.d / 2 && !best; z -= .3) for (let k = 0; k * .3 < g.w / 2; k++) { for (const sg of [1, -1]) { const t = { ...o, x: k * .3 * sg, z }; if (fits(poly(t)) && !hub.S.items.some(q => overlap(poly(t), poly(q)))) { best = best || t; break; } } if (best) break; }
+    let best = kind === 'soju' ? shelfSpot(i) : null; if (best) o.r = best.r; for (let z = g.d / 2 - 1.4; z > -g.d / 2 && !best; z -= .3) for (let k = 0; k * .3 < g.w / 2; k++) { for (const sg of [1, -1]) { const t = { ...o, x: k * .3 * sg, z }; if (fits(poly(t)) && !hub.S.items.some(q => overlap(poly(t), poly(q)))) { best = best || t; break; } } if (best) break; }
     if (best) { o.x = +best.x.toFixed(2); o.z = +best.z.toFixed(2); } hub.S.items.push(o); hub.sel = o.id; hub.pop = false; }
   else if (a === 'turn' && i) i.r = ((i.r + +v + 540) % 360) - 180;
   else if (a === 'sex' && i) i.sex = v;
   else if (a === 'pose' && i) i.pose = v;
   else if (a === 'wallSet') return void raiseWalls();
   else if (a === 'setAll' && i) { hub.alone = !hub.alone; if (!hub.alone) hub.S.items.forEach(q => { if (q.set) q.color = i.color; }); }
-  else if (a === 'copy' && i) { if (hub.S.items.length >= MAXITEMS) return; const o = { ...i, id: uid(), x: +(i.x + .3).toFixed(2), z: +(i.z + .3).toFixed(2) }; delete o.set; hub.S.items.push(o); hub.sel = o.id; hub.pop = false; }
+  else if (a === 'copy' && i) { if (hub.S.items.length >= MAXITEMS) return; const o = { ...i, id: uid(), x: +(i.x + (i.kind === 'soju' ? .1 : .3)).toFixed(2), z: +(i.z + (i.kind === 'soju' ? 0 : .3)).toFixed(2) }; delete o.set; hub.S.items.push(o); hub.sel = o.id; hub.pop = false; }
   else if (a === 'del' && i) { hub.S.items = hub.S.items.filter(o => o !== i); hub.sel = null; }
   else if (a === 'pic') { picFor = v; $('pic').value = ''; return $('pic').click(); }
   else if (a === 'unpic') { if (i) i.img = ''; }

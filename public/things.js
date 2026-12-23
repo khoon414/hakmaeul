@@ -1,5 +1,6 @@
 /* 물건과 배우의 3D 모양 */
 import * as THREE from 'three';
+import { TOPS } from './settings.js';
 import { hub, clamp, SOLID, floorAt, inStage, PANTS, toast, poly, inside } from './core.js';
 import { phone, ubox, mats, tex, cube, shape, sball, scyl, uball, ucyl, shade, urnd, ucap, KEEP, wood, part, leaf, wipe } from './kit.js';
 
@@ -33,6 +34,19 @@ function badge(from) {
   const o = new THREE.Mesh(shapes.get('badge'), mats.get('badge')); o.userData.own = true; o.raycast = () => {}; return o; }
 const gagMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mats.set('gag', gagMat);
 function actor(sex, pose, shirt, pants, skin, lod = 'hi', hold) { if (!folk) { callFolk(); return null; } const g = new THREE.Group(), M = [shirt, pants, skin]; posed(sex === 'f' ? 'f' : 'm', pose || 'stand', lod, hold).forEach((geo, k) => { const o = new THREE.Mesh(geo, M[k]); o.castShadow = o.receiveShadow = true; g.add(o); }); return g; }
+// 소주병: 옆모습(반지름, 높이)을 한 바퀴 돌려 만든다. 상표는 실제 회사 것이 아니라 '소주' 글자만 넣는다
+const turned = l => { const g = new THREE.LatheGeometry(l.map(p => new THREE.Vector2(...p)), 28); KEEP.add(g); return g; };
+const sojuGlass = turned([[0, 0], [.029, 0], [.0318, .002], [.0325, .006], [.0325, .108], [.0318, .118], [.0295, .129], [.0255, .142], [.021, .155], [.0172, .167], [.0148, .179], [.0138, .19], [.0138, .203]]), sojuCap = turned([[.0148, .195], [.0152, .196], [.0152, .213], [.0145, .215], [0, .215]]), sojuLabel = turned([[.0328, .03], [.0328, .098]]), sojuReach = new THREE.CylinderGeometry(.075, .075, .25, 8); KEEP.add(sojuReach);
+function labelMat() {
+  if (mats.has('soju')) return mats.get('soju'); const c = document.createElement('canvas'), t = new THREE.CanvasTexture(c); c.width = 1024; c.height = 342; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const x = c.getContext('2d'); x.fillStyle = '#f4f2e8'; x.fillRect(0, 0, 1024, 342); x.fillStyle = '#2c8a52'; x.fillRect(0, 0, 1024, 20); x.fillRect(0, 322, 1024, 20); x.textAlign = 'center'; x.textBaseline = 'middle';
+  [256, 768].forEach(at => { x.fillStyle = '#1c5b37'; x.font = '700 150px sans-serif'; x.fillText('소주', at, 160); x.font = '600 38px sans-serif'; x.fillText('360ml', at, 272); }); // 앞뒤 양쪽에서 읽힌다
+  const m = body({ map: t, roughness: .7 }); mats.set('soju', m); return m; }
+function soju(g, w, h, d, c) {
+  const k = 'glass' + c; if (!mats.has(k)) mats.set(k, phone ? new THREE.MeshPhongMaterial({ color: c, shininess: 90, specular: '#8fb8a0' }) : new THREE.MeshStandardMaterial({ color: c, roughness: .16, metalness: .05 }));
+  const s = [w / .065, h / .215, d / .065]; part(g, sojuGlass, mats.get(k), ...s, 0, 0, 0); part(g, sojuCap, '#b9c4bd', ...s, 0, 0, 0); part(g, sojuLabel, labelMat(), ...s, 0, 0, 0).rotation.y = Math.PI / 2;
+  const o = new THREE.Mesh(sojuReach, mats.get(k)); o.position.y = h / 2; o.visible = false; g.add(o); // 병이 가늘어서 조금 빗나가게 눌러도 잡히게 하는, 보이지 않는 통
+}
 function model(i) {
   let g = new THREE.Group(); const { w, h, d, color: c } = i, dk = shade(c, .7), t = Math.min(.06, w / 5, d / 5);
   const legs = (lh, x = w / 2 - t, z = d / 2 - t, m = wood(dk)) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => part(g, ucyl, m, t, lh, t, a * x, lh / 2, b * z, b * -.05, a * .05));
@@ -46,6 +60,7 @@ function model(i) {
   else if (i.kind === 'sofa') { const a = .18, sw = (w - a * 2) / Math.max(1, Math.round((w - a * 2) / .7)), k = Math.round((w - a * 2) / sw); part(g, urnd, dk, w - .04, h * .28, d - .04, 0, h * .24, 0); part(g, urnd, c, w - a, h * .72, d * .26, 0, h * .63, -d * .37, -.05); [-1, 1].forEach(s => part(g, urnd, c, a, h * .62, d, s * (w / 2 - a / 2), h * .42, 0)); for (let q = 0; q < k; q++) { const x = (q - (k - 1) / 2) * sw; part(g, urnd, shade(c, 1.12), sw - .015, h * .2, d * .7, x, h * .47, d * .13); part(g, urnd, shade(c, 1.12), sw - .03, h * .42, d * .17, x, h * .74, -d * .2, -.18); } [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([p, q]) => part(g, ucyl, wood('#4a2f20'), .05, h * .12, .05, p * (w / 2 - .1), h * .06, q * (d / 2 - .1))); }
   else if (i.kind === 'bed') { const m = wood('#7b5236'); part(g, urnd, m, w, h * .22, d, 0, h * .24, 0); part(g, urnd, '#f3efe8', w * .95, h * .24, d * .95, 0, h * .43, 0); part(g, urnd, c, w * .99, h * .2, d * .66, 0, h * .48, d * .16); part(g, urnd, m, w, h, .07, 0, h / 2, -d / 2 + .035); part(g, urnd, m, w, h * .5, .06, 0, h * .25, d / 2 - .03); const k = w > 1.3 ? 2 : 1; for (let q = 0; q < k; q++) part(g, urnd, '#ffffff', w * .8 / k, .14, .38, (q - (k - 1) / 2) * w * .44, h * .6, -d * .36, .15); }
   else if (i.kind === 'shelf') { const m = wood(c), k = Math.max(2, Math.round(h / .36)), books = ['#8c2f39', '#2f5d62', '#c79a3b', '#e6dcc8', '#4a4e69', '#6b8f71']; [-1, 1].forEach(s => part(g, ubox, m, .03, h, d, s * (w / 2 - .015), h / 2, 0)); part(g, ubox, wood(dk), w - .04, h, .015, 0, h / 2, -d / 2 + .01); for (let q = 0; q <= k; q++) part(g, ubox, m, w - .06, .025, d - .01, 0, .013 + (h - .026) * q / k, 0); const cell = h / k; for (let q = 0; q < k; q++) for (let x = -w / 2 + .06, b = q * 3; x < w / 2 - .1 - (q % 3) * w * .2; b++) { const bw = .025 + (b * 7 % 5) * .008, bh = cell * (.6 + (b * 5 % 4) * .06); part(g, ubox, books[b % 6], bw, bh, d * .65, x + bw / 2, cell * q + .026 + bh / 2, 0); x += bw + .003; } }
+  else if (i.kind === 'soju') soju(g, w, h, d, c);
   else if (i.kind === 'lamp') { part(g, ucyl, '#2d2a28', w * .65, .03, d * .65, 0, .015, 0); part(g, ucyl, '#2d2a28', .025, h - .1, .025, 0, h / 2, 0); const o = new THREE.Mesh(new THREE.CylinderGeometry(w * .3, w * .5, h * .19, 20, 1, true), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); o.position.y = h * .9; o.userData.own = true; g.add(o); }
   else if (i.kind === 'stairs') { const k = Math.max(2, Math.round(h / .2)); for (let q = 0; q < k; q++) { const top = h * (q + 1) / k, z = d / 2 - d / k * (q + .5); cube(g, w - .04, top - .03, d / k, 0, (top - .03) / 2, z, c); part(g, ubox, wood(shade(c, 1.25)), w, .03, d / k + .015, 0, top - .015, z + .0075); } }
   else if (Object.hasOwn(SOLID, i.kind)) part(g, i.kind === 'ball' ? sball : i.kind === 'cylinder' ? scyl : ubox, c, w, h, d, 0, h / 2, 0);
@@ -61,7 +76,21 @@ function model(i) {
 hub.solid = []; let heights = new Map(); export const down = new THREE.Raycaster(), nrm = new THREE.Vector3();
 const flatHit = (rc, wall) => { for (const h of rc.intersectObjects(hub.solid, false)) { let o = h.object, seen = true; while (o) { if (!o.visible) seen = false; o = o.parent; } if (!seen || !h.face) continue; nrm.copy(h.face.normal).transformDirection(h.object.matrixWorld); if (nrm.dot(rc.ray.direction) > 0) nrm.negate(); if (nrm.y > .6) return h.point; if (wall) return null; } return null; };
 export function groundAt(x, z) { const id = x.toFixed(2) + ',' + z.toFixed(2); if (heights.has(id)) return heights.get(id); const rough = inStage([x, z]) ? 0 : floorAt([x, z]) - hub.S.stage.rise; down.set(new THREE.Vector3(x, rough + .95, z), new THREE.Vector3(0, -1, 0)); const p = flatHit(down), y = p ? +p.y.toFixed(3) : null; if (heights.size > 4000) heights.clear(); heights.set(id, y); return y; }
-export const settle = i => { if (i.kind === 'person' && !inStage([i.x, i.z])) { i.y = groundAt(i.x, i.z) ?? floorAt([i.x, i.z]) - hub.S.stage.rise; return; } if (!i.auto) return; const under = hub.S.items.filter(o => o !== i && o.kind === 'platform' && inside([i.x, i.z], poly(o))); i.y = i.kind === 'platform' ? 0 : Math.max(0, ...under.map(o => o.y + o.h)); };
-export function buildItems() { hub.S.items.forEach(settle); wipe(hub.itemsG); if (shapes.size > 150) { shapes.forEach((l, id) => { if (id.includes('hold')) { l.forEach(g => { KEEP.delete(g); g.dispose(); }); shapes.delete(id); } }); } hub.S.items.forEach(i => hub.itemsG.add(model(i))); }
+// 소주병이 놓인 물건과 그때의 자리. 물건을 옮기거나 돌리면 위에 놓인 병도 함께 간다
+const rests = new Map(), topOf = o => o.y + o.h * TOPS[o.kind], under = i => hub.S.items.filter(o => Object.hasOwn(TOPS, o.kind) && inside([i.x, i.z], poly(o))).sort((a, b) => topOf(b) - topOf(a))[0];
+export function carry() {
+  for (const i of hub.S.items) { if (i.kind !== 'soju') continue; const was = rests.get(i.id), o = was && hub.S.items.find(q => q.id === was.on);
+    if (o && i.x === was.x && i.z === was.z && (o.x !== was.ox || o.z !== was.oz || o.r !== was.or)) { const a = (o.r - was.or) * Math.PI / 180, dx = i.x - was.ox, dz = i.z - was.oz; i.x = +(o.x + dx * Math.cos(a) + dz * Math.sin(a)).toFixed(4); i.z = +(o.z - dx * Math.sin(a) + dz * Math.cos(a)).toFixed(4); i.r = ((i.r + o.r - was.or + 540) % 360) - 180; }
+    const on = under(i); if (on) rests.set(i.id, { on: on.id, x: i.x, z: i.z, ox: on.x, oz: on.z, or: on.r }); else rests.delete(i.id); i.y = on ? +topOf(on).toFixed(4) : 0; }
+}
+hub.carry = carry;
+// 새 병을 놓을 자리: 고른 물건이나 테이블 위에서 앞쪽 가운데부터 빈 곳을 찾는다. 없으면 null
+export function shelfSpot(near) {
+  const all = hub.S.items, tops = [near, ...all.filter(o => o.kind === 'table')].filter(o => o && Object.hasOwn(TOPS, o.kind));
+  for (const o of tops) { const a = o.r * Math.PI / 180, W = o.w / 2 - .05, D = o.d / 2 - .05; for (let v = Math.min(D, .12); v >= -D; v -= .12) for (let k = 0; k * .12 <= W; k++) for (const s of k ? [1, -1] : [1]) { const u = k * .12 * s, x = +(o.x + u * Math.cos(a) + v * Math.sin(a)).toFixed(3), z = +(o.z - u * Math.sin(a) + v * Math.cos(a)).toFixed(3); if (!all.some(q => q.kind === 'soju' && Math.hypot(q.x - x, q.z - z) < .1)) return { x, z, r: o.r }; } }
+  return null;
+}
+export const settle = i => { if (i.kind === 'soju') return; if (i.kind === 'person' && !inStage([i.x, i.z])) { i.y = groundAt(i.x, i.z) ?? floorAt([i.x, i.z]) - hub.S.stage.rise; return; } if (!i.auto) return; const under = hub.S.items.filter(o => o !== i && o.kind === 'platform' && inside([i.x, i.z], poly(o))); i.y = i.kind === 'platform' ? 0 : Math.max(0, ...under.map(o => o.y + o.h)); };
+export function buildItems() { hub.S.items.forEach(settle); carry(); wipe(hub.itemsG); if (shapes.size > 150) { shapes.forEach((l, id) => { if (id.includes('hold')) { l.forEach(g => { KEEP.delete(g); g.dispose(); }); shapes.delete(id); } }); } hub.S.items.forEach(i => hub.itemsG.add(model(i))); }
 
 export { heights };
