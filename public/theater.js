@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PLAN, BOOTH, SEATS, BARS, WINDOWS, WIN, SPEAKER, SHEEN } from './settings.js';
 import { note } from './note.js';
 import { hub, backFloor, sillY, SIDE, SIDE_ROWS, plan, post, sideOf, slope, DECK, BACK, hall, screens, within, hallLine, fc, floorMap } from './core.js';
-import { zone, far } from './shadow.js';
+import { zone, far, treadOf } from './shadow.js';
 import { phone, ubox, mats, mat, tex, cube, ucyl, urnd, useat, KEEP, wood, part, lampBody, ink, LAMPBLACK, wipe } from './kit.js';
 import { gagMan, heights } from './things.js';
 
@@ -130,6 +130,8 @@ function raiseStage() {
   // 검은 바닥도 실제로는 조명을 받으면 회색으로 떠 보인다. 조명 빛에만 더해서, 빛이 없는 곳은 검은 채로 둔다
   if (hub.S.stage.dark) stageTop.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n reflectedLight.directDiffuse *= 1.0 + ${SHEEN.toFixed(3)} / ( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.01 );`); };
   add(new THREE.ShapeGeometry(sh), stageTop, 0, 0, 0, -Math.PI / 2, 0, true);
+  // 바닥판의 그림자: 바닥은 두께가 없는 면이라 그림자 계산에서 빠진다. 보이지 않는 판을 바로 밑에 깔아서, 빛이 바닥을 뚫고 계단에 떨어지지 않게 한다
+  if (rise > 0) { const o = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); o.rotation.x = -Math.PI / 2; o.position.y = -.05; o.castShadow = true; o.userData.own = true; o.raycast = () => {}; hub.stageG.add(o); }
   if (rise > 0) { const a = hub.G.half, face = (hh, y, m, k) => { const geo = new THREE.CylinderGeometry(hub.G.R + k, hub.G.R + k, hh, 48, 1, true, -a, a * 2), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * hh); add(geo, m, 0, y, hub.G.cz); }; face(rise, -rise / 2, hub.S.stage.front ? frontCloth() : slat('#c9bd94'), 0); face(.09, -.045, hub.S.stage.front ? frontCloth() : mat('#5d5236'), .015); }
   // 벽: 두 점과 안쪽 방향으로 세운다. 보는 쪽이 벽 뒤로 가면 숨겨서 무대가 가려지지 않게 한다
   const stand = (p, q, nx, nz) => { const g = new THREE.Group(); g.position.set((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2); g.rotation.y = Math.atan2(nx, nz); hub.stageG.add(g); walls.push({ g, x: g.position.x, z: g.position.z, nx, nz }); return g; };
@@ -148,8 +150,8 @@ function raiseStage() {
     const c1 = q.go(B, 0, out), c2 = q.go(B, w0, out); const pm = cloth ? backCloth() : m; panel(stand(c1, c2, ...q.v), pm, -w0 / 2, w0 / 2, -rise, h); panel(stand(q.go(B, w0), c2, ...q.u), pm, -out / 2, out / 2, -rise, h); panel(stand(B, c1, -q.u[0], -q.u[1]), pm, -out / 2, out / 2, -rise, h);
     if (rise > 0 && N > out) { const skirt = slat('#c9bd94'); flat(q.go(C, wing / 2), 0, yaw, g => { panel(g, hub.S.stage.front ? frontCloth() : skirt, -wing / 2, wing / 2, -rise, 0); cube(g, wing, .07, .03, 0, -.04, 0, hub.S.stage.front ? hub.S.stage.frontC : '#5d5236'); });
       // 계단: 무대 / 디딤판 / 디딤판 / 바닥. B-C에서 객석 쪽으로 내려간다
-      flat(q.go(B, 0, (N + out) / 2), 0, Math.atan2(...q.u), g => { const W = N - out, k = hub.S.stage.treads + 1, run = Math.min(.32, wing * .85 / Math.max(1, k - 1)); panel(g, skirt, -W / 2, W / 2, -rise, 0); cube(g, W, .07, .03, 0, -.04, 0, '#5d5236');
-        for (let i = 1; i < k; i++) { const y = -rise * i / k, z = run * (i - .5); cube(g, W - .04, rise + y - .03, run, 0, (y - .03 - rise) / 2, z, '#7d5a3c'); part(g, ubox, wood('#c08d5a'), W, .03, run + .02, 0, y - .015, z); cube(g, W, .012, .03, 0, y + .004, run * i - .025, '#2c2320'); } }); }
+      flat(q.go(B, 0, (N + out) / 2), 0, Math.atan2(...q.u), g => { const W = N - out, tread = treadOf(wood('#c08d5a')), k = hub.S.stage.treads + 1, run = Math.min(.32, wing * .85 / Math.max(1, k - 1)); panel(g, skirt, -W / 2, W / 2, -rise, 0); cube(g, W, .07, .03, 0, -.04, 0, '#5d5236');
+        for (let i = 1; i < k; i++) { const y = -rise * i / k, z = run * (i - .5); cube(g, W - .04, rise + y - .03, run, 0, (y - .03 - rise) / 2, z, '#7d5a3c'); part(g, ubox, tread, W, .03, run + .02, 0, y - .015, z); cube(g, W, .012, .03, 0, y + .004, run * i - .025, '#2c2320'); } }); }
     const far = BACK.far, W0 = q.go(B, w0), a = stand(W0, q.go(W0, far), ...q.v); // 건물 옆벽: 아래는 가로 줄무늬 원목, 위는 회색 판과 창문 두 쌍
     panel(a, side, -far / 2, far / 2, -rise, DADO()); panel(a, grey, -far / 2, far / 2, DADO(), h); cube(a, far, .1, .06, 0, DADO(), .02, '#a8743f');
     if (cloth) { const run = Math.min(wing + .1, far), e = [W0, q.go(W0, run)], k = [e[0], e[1]].map(p => q.go(p, 0, out + .002)), g = stand(...k, ...q.v); panel(g, backCloth(), -run / 2, run / 2, -rise, h); panel(stand(e[1], k[1], ...q.u), backCloth(), -out / 2, out / 2, -rise, h); } // 뒷벽 천을 계단 옆 벽까지 잇는다. 기둥 앞면과 같은 면이라 계단 길을 막지 않는다

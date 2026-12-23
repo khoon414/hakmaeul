@@ -20,6 +20,9 @@ const SOFT = `
   #endif
   float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
     if ( shadowRadius <= 0.0 ) return getShadowLight( shadowMap, shadowMapSize, shadowBias, 1.0, shadowCoord );
+    #ifdef TREAD
+      shadowRadius *= 3.0; // 계단: 여러 조명이 만든 무대 모서리 그림자가 네모난 얼룩으로 겹쳐 보이지 않게 경계를 더 풀어 준다
+    #endif
     float z = shadowCoord.w, w = 1.0 / z; vec2 p = shadowCoord.xy * w, dx = dFdx( p ), dy = dFdy( p ), dw = vec2( dFdx( w ), dFdy( w ) );
     if ( z <= 0.0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 ) return 1.0;
     float det = dx.x * dy.y - dx.y * dy.x; vec2 tilt = abs( det ) > 1e-14 ? vec2( dw.x * dy.y - dw.y * dx.y, dx.x * dw.y - dy.x * dw.x ) / det : vec2( 0.0 ); tilt *= min( 1.0, 3.0 * w / max( length( tilt ), 1e-6 ) );
@@ -62,6 +65,9 @@ export function far(m) {
   q.onBeforeCompile = m.onBeforeCompile; q.defines = { FARSIDE: '' }; pairs.set(m, q); pairs.set(q, q); return q;
 }
 
+// 계단 디딤판의 재료: 색은 같고 그림자 경계만 더 부드럽다
+const treads = new WeakMap();
+export function treadOf(m) { if (treads.has(m)) return treads.get(m); const q = m.clone(); treads.set(m, q); q.onBeforeCompile = m.onBeforeCompile; q.defines = { ...m.defines, TREAD: '' }; return q; }
 // 지금 실제 같은 그림자를 쓰는지. 느려서 줄였거나(few) 가벼운 모드이면 쓰지 않는다
 export const soft = () => able && hub.soft && !hub.few && !hub.lite;
 // 그림자와 고보 그림을 함께 몇 장까지 쓸 수 있는지. 기기의 한도에서 벽과 바닥 무늬가 쓸 자리를 남긴다. 한도를 넘기면 화면이 까맣게 되므로 꼭 지킨다
