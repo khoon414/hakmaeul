@@ -38,9 +38,9 @@ export const WINDOWS = [.53, 1.83, 4.33, 5.53], WIN = { w: .5, y0: 1.07, y1: 2.6
 /* 조명 기기. w(소비 전력)와 조리개 유무는 '조명 기본서' 5~6쪽 값, 퍼지는 각도(반각)와 밝기 비율은 화면용 어림값 */
 export const GEAR = { fresnel: ['퍼넬', 650, 8, 35, 24, .7, 1], big: ['큰 퍼넬 (3번)', 1000, 10, 42, 30, .7, 1.05], par: ['소파', 250, 20, 20, 20, .9, 1.9], ellip: ['엘립', 750, 7, 25, 13, .06, .7] };
 /* 빛 효과(설정에서 켜고 끌 수 있다). 모두 눈으로 보고 정한 화면용 값
-   beam 조명 모드에서 고른 조명의 빛줄기 세기, lens 렌즈 번짐 세기, size 번짐 크기(m), phone 휴대폰에서 렌즈 번짐을 그릴 조명 수
+   beam 빛줄기 세기, rays 켜면 빛줄기가 보이는 조명 종류(고른 조명은 종류와 상관없이 보인다), lens 렌즈 번짐 세기, size 번짐 크기(m), phone 휴대폰에서 빛줄기와 렌즈 번짐을 그릴 조명 수
    edge 빛줄기 가장자리: 클수록 흐리다. rim 바닥에 비친 빛: [퍼지는 넓이 배율, 가장자리 0 또렷~1 부드러움] */
-export const HAZE = { beam: .19, lens: .55, size: 1.1, phone: 4, edge: { fresnel: 1.8, big: 1.8, par: 1.4, ellip: .9 },
+export const HAZE = { beam: .19, rays: ['ellip', 'par'], lens: .55, size: 1.1, phone: 4, edge: { fresnel: 1.8, big: 1.8, par: 1.4, ellip: .9 },
   rim: { fresnel: [1.05, 1], big: [1.05, 1], par: [1.1, 1], ellip: [1, .03] } };
 // 그림자를 흐리게 하는 렌즈 반지름(m). 클수록 그림자가 더 부드럽다. 엘립은 렌즈가 빛을 또렷하게 모아 주므로 작게 둔다
 export const LENS = { fresnel: .09, big: .11, par: .11, ellip: .035 };

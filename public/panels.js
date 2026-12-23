@@ -42,7 +42,7 @@ const PANELS = {
     <h2>공연팀과 공유하기</h2><div id="shared"></div>
     <div class="row">${btn('내 배치 코드 복사', 'export', '', 'class="main"')}</div><label for="code">받은 코드로 열기</label><div class="put"><input id="code" autocomplete="off" spellcheck="false" placeholder="HM1-…">${btn('열기', 'import')}</div><p class="note">코드를 채팅으로 보내면 받은 사람이 여기에 붙여넣어 열 수 있어요. 직접 올린 그림은 함께 가지 않아요.</p>
     <h2>화면 속도</h2><div class="pair">${[['auto', '자동'], ['lite', '가볍게'], ['high', '선명하게']].map(([k, t]) => btn(t, 'quality', k, `aria-pressed="${hub.quality === k}"`)).join('')}</div><p class="note">느리면 ‘가볍게’를 고르세요. 그림자와 빛 효과를 끄고 해상도를 낮춰요.</p>
-    <h2>빛과 그림자</h2><label class="chk"><input type="checkbox" id="c-fx" data-c="fx" ${hub.fx ? 'checked' : ''}>빛 효과</label><p class="note">켜진 렌즈가 은은하게 번져 보이고, 바닥에 비친 빛의 가장자리가 부드러워져요.</p>
+    <h2>빛과 그림자</h2><label class="chk"><input type="checkbox" id="c-fx" data-c="fx" ${hub.fx ? 'checked' : ''}>빛 효과</label><p class="note">켜진 렌즈가 은은하게 번져 보이고, 엘립과 소파는 옅은 빛줄기도 보여요. 실제 무대에서는 공기에 따라 거의 안 보일 수도 있어요.</p>
     ${phone ? '' : `<label class="chk"><input type="checkbox" id="c-soft" data-c="soft" ${hub.soft ? 'checked' : ''}>실제 같은 그림자</label><p class="note">켜진 조명이 모두 그림자를 만들고, 물체에서 멀수록 흐려져요. 끄면 가장 밝은 조명 4대만 그림자를 만들어요.</p>`}
     ${SHOW_SPACE ? `<label class="chk"><input type="checkbox" id="c-floor" data-c="floor" ${hub.showFloor ? 'checked' : ''}>바닥에 지나갈 수 있는 곳 표시</label>` : ''}
     <h2>극장 치수</h2>${folder(hub.sizes ? '치수 숫자 접기' : '치수를 숫자로 고치기', 'sizes', hub.sizes)}${hub.sizes ? sizePanel() : ''}

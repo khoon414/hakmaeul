@@ -36,10 +36,13 @@ export function buildLights(keep) {
   const live = hub.S.rig.filter(lit).sort((a, b) => shape(b) - shape(a) || power(b, lit(b)) - power(a, lit(a))).slice(0, 16), mapMax = phone ? 2 : 4, real = soft(), max = hub.lite ? 0 : phone ? 1 : real ? 16 : 4; let sh = 0, left = room();
   live.forEach((l, k) => { const r = edge(l), s = spot(k), m = shutter(l); s.color.set(l.color); s.intensity = power(l, level(l)) * r.k; s.angle = r.a; s.penumbra = r.soft; s.position.set(...spotAt(l)); s.target.position.set(l.tx, l.ty, l.tz);
     if (sh < (m ? mapMax : max) && left >= (m ? 2 : 1)) { sh++; left -= m ? 2 : 1; cast(s, l, m); } hub.lightsG.add(s, s.target); lamps.push([l, s, r.k]); });
-  // 렌즈 번짐: 켜진 조명에, 휴대폰에서는 가장 센 몇 개에만. 빛줄기는 뿌옇고 느려서 그리지 않고, 조명 모드에서 고른 조명 하나만 어디를 비추는지 알 수 있게 옅게 보여 준다
+  // 렌즈 번짐: 켜진 조명에, 휴대폰에서는 가장 센 몇 개에만. 조명 모드에서 고른 조명은 어디를 비추는지 알 수 있게 종류와 상관없이, 꺼져 있어도 빛줄기를 보여 준다
   const me = hub.showGuides && picked(), flares = new THREE.Group(), line = l => { const from = new THREE.Vector3(...spotAt(l)); return [from, new THREE.Vector3(l.tx, l.ty, l.tz).sub(from).normalize()]; };
-  if (me) { const ray = airMesh(0, me, ...line(me), me.angle * Math.PI / 180); ray.o.userData.air = true; ray.set(.6); hub.lightsG.add(ray.o); }
-  if (hub.fx && !hub.lite && hub.showGuides) live.slice().sort((a, b) => power(b, lit(b)) - power(a, lit(a))).slice(0, phone ? HAZE.phone : 16).forEach((l, k) => { const f = flareMesh(k, l, ...line(l)); flares.add(f.o); air.push(() => f.set(glow(l))); });
+  // 빛줄기: 켜진 엘립과 소파에만. 퍼넬은 뿌옇기만 하고 느려서 그리지 않는다. 여러 대면 겹쳐서 하얗게 뜨지 않게 하나씩은 옅게 한다
+  const strong = l => l.sort((a, b) => power(b, lit(b)) - power(a, lit(a))), rays = hub.fx && !hub.lite && !hub.thin ? strong(live.filter(l => HAZE.rays.includes(l.type) && l !== me)).slice(0, phone ? HAZE.phone : 12) : [], crowd = Math.min(1, (3 / (rays.length || 1)) ** .7);
+  if (me) { const ray = airMesh(0, me, ...line(me), me.angle * Math.PI / 180), on = rays.length < (phone ? HAZE.phone : 12) && HAZE.rays.includes(me.type); ray.o.userData.air = true; hub.lightsG.add(ray.o); air.push(() => ray.set(Math.max(.6, on ? glow(me) * crowd : 0))); }
+  hub.beamsOn = rays.length > 0; rays.forEach((l, k) => { const ray = airMesh(k + 1, l, ...line(l), l.angle * Math.PI / 180); ray.o.userData.air = true; hub.lightsG.add(ray.o); air.push(() => ray.set(glow(l) * crowd)); });
+  if (hub.fx && !hub.lite && hub.showGuides) [...rays, ...strong(live.filter(l => !rays.includes(l)))].slice(0, phone ? HAZE.phone : 16).forEach((l, k) => { const f = flareMesh(k, l, ...line(l)); flares.add(f.o); air.push(() => f.set(glow(l))); });
   hub.lightsG.add(flares); air.forEach(f => f());
   // 조명을 끄는 동안(hub.hang) 걸 수 있는 바튼을 보여 준다. 지금 걸린 바튼은 밝고 굵게
   if (hub.hang != null) BARS.forEach(([z, len], k) => { const on = k === hub.hang, g = new THREE.Group(), o = part(g, ucyl, new THREE.MeshBasicMaterial({ color: on ? '#ffc93c' : '#8d7440', toneMapped: false }), on ? .1 : .065, len, on ? .1 : .065, 0, hub.S.stage.lamp + .2, z - hub.G.d / 2, 0, Math.PI / 2); o.castShadow = o.receiveShadow = false; hub.lightsG.add(g); lightTags.push({ p: new THREE.Vector3(-len / 2 - .35, hub.S.stage.lamp + .2, z - hub.G.d / 2), t: `${k + 1}번 바튼`, c: 'rod' + (on ? ' on' : '') }); });

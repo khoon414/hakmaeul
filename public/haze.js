@@ -1,4 +1,4 @@
-/* 빛 효과: 켜진 렌즈 주변의 빛 번짐과, 조명 모드에서 고른 조명 하나의 옅은 빛줄기. 세기는 settings.js의 HAZE에서 고친다 */
+/* 빛 효과: 켜진 렌즈 주변의 빛 번짐과, 켜진 엘립과 소파, 조명 모드에서 고른 조명의 옅은 빛줄기. 세기는 settings.js의 HAZE에서 고친다 */
 import * as THREE from 'three';
 import { HAZE, GEAR } from './settings.js';
 import { hub, clamp } from './core.js';

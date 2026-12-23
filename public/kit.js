@@ -5,7 +5,7 @@ import { hub, $ } from './core.js';
 
 /* ---------- 3D ---------- */
 export const view = $('view'), phone = matchMedia('(pointer:coarse)').matches || innerWidth < 760;
-hub.renderer = undefined, hub.cam = undefined, hub.ctl = undefined, hub.world = undefined, hub.itemsG = undefined, hub.stageG = undefined, hub.lightsG = undefined, hub.guideG = undefined, hub.hemi = undefined, hub.floorMesh = undefined, hub.slow = 0, hub.lite = false, hub.camName = 'free';
+hub.renderer = undefined, hub.cam = undefined, hub.ctl = undefined, hub.world = undefined, hub.itemsG = undefined, hub.stageG = undefined, hub.lightsG = undefined, hub.guideG = undefined, hub.hemi = undefined, hub.floorMesh = undefined, hub.slow = 0, hub.thin = false, hub.beamsOn = false, hub.lite = false, hub.camName = 'free';
 export const tl = new THREE.TextureLoader(), ubox = new THREE.BoxGeometry(1, 1, 1), mats = new Map(), texs = new Map();
 export const mat = c => { if (!mats.has(c)) { if (mats.size > 300) mats.clear(); mats.set(c, phone ? new THREE.MeshLambertMaterial({ color: c }) : new THREE.MeshStandardMaterial({ color: c, roughness: .78 })); } return mats.get(c); };
 export const tex = id => { if (!hub.imgs[id]) return null; if (!texs.has(id)) { const t = tl.load(hub.imgs[id], () => hub.draw()); t.colorSpace = THREE.SRGBColorSpace; texs.set(id, t); } return texs.get(id); };
