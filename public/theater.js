@@ -1,6 +1,6 @@
 /* 극장 모형: 무대, 벽, 객석, 바깥 */
 import * as THREE from 'three';
-import { PLAN, BOOTH, SEATS, BARS, WINDOWS, WIN, SPEAKER } from './settings.js';
+import { PLAN, BOOTH, SEATS, BARS, WINDOWS, WIN, SPEAKER, SHEEN } from './settings.js';
 import { note } from './note.js';
 import { hub, backFloor, sillY, SIDE, SIDE_ROWS, plan, post, sideOf, slope, DECK, BACK, hall, screens, within, hallLine, fc, floorMap } from './core.js';
 import { zone, far } from './shadow.js';
@@ -126,7 +126,10 @@ function raiseStage() {
   hub.G = plan(hub.S.stage); wipe(hub.stageG); walls = []; const { w, d } = hub.G, { wall, h, rise, gap, rows, step, cloth, back } = hub.S.stage, front = d / 2, backCloth = () => mat(hub.S.stage.clothC), frontCloth = () => mat(hub.S.stage.frontC);
   const add = (geo, m, x, y, z, rx = 0, ry = 0, own = false, to = hub.stageG) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); o.receiveShadow = true; o.userData.own = own; to.add(o); return o; };
   const t = planks(hub.S.stage.floor); t.repeat.set(1 / 2.4, 1 / .8); const shp = pts => new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1]))), sh = shp(hub.G.pts), M = phone ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;
-  add(new THREE.ShapeGeometry(sh), new M({ ...(hub.S.stage.dark ? { color: hub.S.stage.paint } : { map: t }), ...(phone ? {} : { roughness: hub.S.stage.dark ? .85 : .5 }) }), 0, 0, 0, -Math.PI / 2, 0, true);
+  const stageTop = new M({ ...(hub.S.stage.dark ? { color: hub.S.stage.paint } : { map: t }), ...(phone ? {} : { roughness: hub.S.stage.dark ? .85 : .5 }) });
+  // 검은 바닥도 실제로는 조명을 받으면 회색으로 떠 보인다. 조명 빛에만 더해서, 빛이 없는 곳은 검은 채로 둔다
+  if (hub.S.stage.dark) stageTop.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n reflectedLight.directDiffuse *= 1.0 + ${SHEEN.toFixed(3)} / ( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.01 );`); };
+  add(new THREE.ShapeGeometry(sh), stageTop, 0, 0, 0, -Math.PI / 2, 0, true);
   if (rise > 0) { const a = hub.G.half, face = (hh, y, m, k) => { const geo = new THREE.CylinderGeometry(hub.G.R + k, hub.G.R + k, hh, 48, 1, true, -a, a * 2), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * hh); add(geo, m, 0, y, hub.G.cz); }; face(rise, -rise / 2, hub.S.stage.front ? frontCloth() : slat('#c9bd94'), 0); face(.09, -.045, hub.S.stage.front ? frontCloth() : mat('#5d5236'), .015); }
   // 벽: 두 점과 안쪽 방향으로 세운다. 보는 쪽이 벽 뒤로 가면 숨겨서 무대가 가려지지 않게 한다
   const stand = (p, q, nx, nz) => { const g = new THREE.Group(); g.position.set((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2); g.rotation.y = Math.atan2(nx, nz); hub.stageG.add(g); walls.push({ g, x: g.position.x, z: g.position.z, nx, nz }); return g; };
