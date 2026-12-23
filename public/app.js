@@ -185,9 +185,10 @@ addEventListener('keydown', e => { const typing = /INPUT|TEXTAREA|SELECT/.test(e
   else if (k === 'escape' && hub.tab === 'light') hub.selL ? act('light', '') : lightMode(false); else if (!i || e.target.type === 'range' || e.ctrlKey || e.metaKey) return; else if (k === 'delete' || k === 'backspace') { e.preventDefault(); act('del'); } else if (k === 'escape') choose(null); else if (k === 'r') act('turn', e.shiftKey ? -15 : 15);
   else if (k.startsWith('arrow')) { e.preventDefault(); const g = e.shiftKey ? .5 : .05; i.x = +(i.x + (k === 'arrowright' ? g : k === 'arrowleft' ? -g : 0)).toFixed(2); i.z = +(i.z + (k === 'arrowdown' ? g : k === 'arrowup' ? -g : 0)).toFixed(2); commit(); rebuild('items'); } });
 
+// 조명실 불의 기본값이 꺼짐으로 바뀌어서, 쓰던 배치도 한 번만 새 기본값으로 맞춘다(-booth)
 function start(d) {
   hub.imgs = store.get(KEY + '-img') || {}; for (const k in hub.imgs) if (!/^data:image\/jpeg;base64,/.test(hub.imgs[k])) delete hub.imgs[k];
-  Object.assign(hub.imgs, d?.imgs); hub.G = plan(PLAN); hub.S = clean(d?.S) || fresh(clean(store.get(KEY))) || first(); hub.quality = store.get(KEY + '-q') || 'auto'; hub.gagOn = store.get(KEY + '-gag') !== false; hub.fx = store.get(KEY + '-fx') !== false; hub.soft = store.get(KEY + '-soft') !== false; if (d?.tab && d.tab !== 'light') hub.tab = d.tab; hub.G = plan(hub.S.stage); hub.last = JSON.stringify(hub.S); hist();
+  Object.assign(hub.imgs, d?.imgs); hub.G = plan(PLAN); hub.S = clean(d?.S) || fresh(clean(store.get(KEY))) || first(); if (!store.get(KEY + '-booth')) { hub.S.stage.booth = PLAN.booth; store.set(KEY + '-booth', 1); } hub.quality = store.get(KEY + '-q') || 'auto'; hub.gagOn = store.get(KEY + '-gag') !== false; hub.fx = store.get(KEY + '-fx') !== false; hub.soft = store.get(KEY + '-soft') !== false; if (d?.tab && d.tab !== 'light') hub.tab = d.tab; hub.G = plan(hub.S.stage); hub.last = JSON.stringify(hub.S); hist();
   try { init3d(); } catch (e) { console.error(e); $('loading').textContent = '이 브라우저에서는 3D를 켤 수 없어요. 크롬이나 엣지 최신 버전으로 열거나, 설정에서 하드웨어 가속을 켜 주세요.'; $('panel').textContent = ''; return; }
   dressMode();
   size(); rebuild(); setQuality(); look('free');

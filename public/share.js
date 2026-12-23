@@ -13,13 +13,14 @@ const ITEM = ['kind', 'name', 'color', 'auto', 'sex', 'pose', 'pants', 'team', '
 const blank = (o = {}) => clean({ stage: {}, items: [], rig: [], scenes: [], ...o });
 function pack(o) {
   const st = blank().stage, items = o.items.map(i => slim(i, blank({ items: [{ kind: i.kind }] }).items[0], 'kind', ['id', 'img'])), rig = l => l.map(q => slim(q, blank({ rig: [{ type: q.type }] }).rig[0], 'type', ['id'])), cues = l => l.map(q => slim(q, blank({ scenes: [{}] }).scenes[0], '', ['id']));
-  const out = { v: 6, s: slim(o.stage, st, '', ['backImg', 'fun']), i: items }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b), R = rig(o.rig), C = cues(o.scenes), at = o.scenes.findIndex(c => c.id === o.scene);
+  const out = { v: 7, s: slim(o.stage, st, '', ['backImg', 'fun']), i: items }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b), R = rig(o.rig), C = cues(o.scenes), at = o.scenes.findIndex(c => c.id === o.scene);
   if (!same(R, rig(basicRig()))) out.r = R; if (!same(C, cues(basicScenes()))) out.c = C; if (at > 0) out.a = at; return out;
 }
+// 7번부터 조명실 불은 꺼진 것이 기본이다. 그 전 코드에 적혀 있지 않으면 켜져 있던 것이다
 function unpack(o) {
   if (!o || typeof o !== 'object') return null; if (o.stage) return clean(o); // stage가 있으면 예전의 긴 코드
-  if (!o.s || !Array.isArray(o.i)) return null; const [rig0, cues0] = o.v === 6 ? [basicRig, basicScenes] : o.v === 5 ? [broadRig, broadScenes] : o.v === 4 ? [ringRig, ringScenes] : o.v === 3 ? [wideRig, wideScenes] : o.v === 2 ? [midRig, midScenes] : [olderRig, olderScenes], list = (a, names) => a.map(q => wide(q, names)), scenes = (Array.isArray(o.c) ? list(o.c, CUE) : cues0()).map((c, k) => ({ ...c, id: k }));
-  return clean({ stage: wide(o.s, []), items: list(o.i, ITEM), rig: Array.isArray(o.r) ? list(o.r, LAMP) : rig0(), scenes, scene: o.a || 0 });
+  if (!o.s || !Array.isArray(o.i)) return null; const [rig0, cues0] = o.v >= 6 ? [basicRig, basicScenes] : o.v === 5 ? [broadRig, broadScenes] : o.v === 4 ? [ringRig, ringScenes] : o.v === 3 ? [wideRig, wideScenes] : o.v === 2 ? [midRig, midScenes] : [olderRig, olderScenes], list = (a, names) => a.map(q => wide(q, names)), scenes = (Array.isArray(o.c) ? list(o.c, CUE) : cues0()).map((c, k) => ({ ...c, id: k }));
+  return clean({ stage: { ...(o.v >= 7 ? {} : { booth: true }), ...wide(o.s, []) }, items: list(o.i, ITEM), rig: Array.isArray(o.r) ? list(o.r, LAMP) : rig0(), scenes, scene: o.a || 0 });
 }
 async function squeeze(bytes, Way, max = 4e6) { const rd = new Blob([bytes]).stream().pipeThrough(new Way('deflate-raw')).getReader(), out = []; let size = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; size += value.length; if (size > max) { rd.cancel(); throw Error('too big'); } out.push(value); } return new Uint8Array(await new Blob(out).arrayBuffer()); }
 export async function toCode(o) { let b = new TextEncoder().encode(JSON.stringify(pack(o))), head = 'HM0-'; try { b = await squeeze(b, CompressionStream); head = 'HM1-'; } catch {} let t = ''; b.forEach(c => t += String.fromCharCode(c)); return head + btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }

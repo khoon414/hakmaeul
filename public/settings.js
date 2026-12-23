@@ -24,7 +24,7 @@ export const TALL = { m: [1.74, 1.69, 1.79, 1.72, 1.66, 1.76, 1.71], f: [1.62, 1
 /* ===== 3. 극장 ===== */
 /* 소극장. 평면 숫자는 도면과 SketchUp 파일이 같고, h(벽 높이)·rise(단 높이)·창문·스피커는 SketchUp 파일에서 읽었다.
    lamp(조명 봉 높이)·gap·rows·step(객석)·ph·pw(왼쪽 가벽 높이와 건물 벽까지 거리)는 사진을 보고 어림한 임시값이다. */
-export const PLAN = { wall: 6.83, ang: 100, notch: 1.05, wing: 1.2, arc: 1.34, h: 3.67, rise: .63, lamp: 3.4, gap: 1.8, rows: 10, step: .1, ph: 2.4, pw: 1.55, treads: 2, exit: .87, deep: 2.4, fun: true, seat: '', pass: .6, back: '#e2bd88', cloth: false, front: false, dark: false, backImg: '', floor: '#d6ac74', paint: '#171617', clothC: '#17151a', frontC: '#17151a' }; // clothC 뒷벽 천 색, frontC 무대 앞면 천 색, back 원목 벽 색, floor 나무 바닥 색, paint 무늬 없이 칠할 때의 색
+export const PLAN = { wall: 6.83, ang: 100, notch: 1.05, wing: 1.2, arc: 1.34, h: 3.67, rise: .63, lamp: 3.4, gap: 1.8, rows: 10, step: .1, ph: 2.4, pw: 1.55, treads: 2, exit: .87, deep: 2.4, fun: true, seat: '', pass: .6, back: '#e2bd88', cloth: false, front: false, dark: false, booth: false, backImg: '', floor: '#d6ac74', paint: '#171617', clothC: '#17151a', frontC: '#17151a' }; // booth 조명실 불(false면 꺼진 채로 시작), clothC 뒷벽 천 색, frontC 무대 앞면 천 색, back 원목 벽 색, floor 나무 바닥 색, paint 무늬 없이 칠할 때의 색
 // 조명실: 창 가로 w, 창 높이 h, 객석 맨 뒤 바닥에서 창 아래까지 sill, 창 아래에서 조명실 바닥까지 floor (사진으로 어림한 값)
 export const BOOTH = { w: 2.5, h: 1.3, sill: 1.9, floor: 1.05 };
 // 객석 의자 색(사진에서 뽑은 색): 가운데, 가운데 맨 뒤, 양옆
