@@ -1,6 +1,6 @@
 /* 누르고 끄는 동작을 모아 시작하는 곳 */
 import * as THREE from 'three';
-import { WEAR, MAXCAST, PLAN, BARS, GEAR } from './settings.js';
+import { WEAR, WALLS, MAXCAST, PLAN, BARS, GEAR } from './settings.js';
 import { hub, $, clamp, uid, mk, chName, flip, offOf, outOf, MAXL, outlet, lt, basicRig, mkScene, basicScenes, plan, hall, inStage, edgeD, fits, wallSet, first, fresh, clean, SHOW_SPACE, MAXITEMS, KEY, store, cue, item, light, spotAt, past, future, saved, commit, travel, hist, toast, poly, overlap, sides, problems, free, narrow, setTall } from './core.js';
 import './kit.js';
 import { groundAt, buildItems } from './things.js';
@@ -16,6 +16,16 @@ import { toCode, fromCode, openCode, copyCode, board, openBoard, renderShared, n
 
 // 사이트 안에서 띄우는 확인 창. 누른 대답을 돌려준다
 function ask(title, text, yes, no) { return new Promise(done => { const d = $('ask'); if (d.open) d.close(); d.innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row"><button value="" autofocus>${no}</button><button value="yes" class="main">${yes}</button></div>`; d.returnValue = ''; d.onclick = e => { const b = e.target.closest('button'); if (b) d.close(b.value); else if (e.target === d) d.close(''); }; d.onclose = () => done(d.returnValue === 'yes'); held.clear(); d.showModal(); }); }
+// 벽 기본 세팅: 색을 먼저 묻고 세운다. 이미 그 자리에 선 벽은 새로 세우지 않고 자리와 색만 맞춘다. 다른 물건은 건드리지 않는다
+function askWall(now, all) { return new Promise(done => { const d = $('ask'); if (d.open) d.close(); const known = WALLS.some(w => w[1] === now);
+  d.innerHTML = `<h2>${all ? '벽 색을 무엇으로 바꿀까요?' : '어떤 색 벽을 세울까요?'}</h2><div class="gels">${WALLS.map(([t, c]) => `<button data-c="${c}" aria-label="${t}" title="${t}" aria-pressed="${c === now}" style="--c:${c}"></button>`).join('')}</div><label class="own"><input type="color" value="${now}"><span>직접 고르기</span></label><div class="row"><button value="">그만두기</button><button value="yes" class="main">${all ? '색 바꾸기' : '벽 세우기'}</button></div>`;
+  let color = now; const own = d.querySelector('.own'), mark = () => { d.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === color)); own.classList.toggle('on', !WALLS.some(w => w[1] === color)); own.firstChild.value = color; }; own.classList.toggle('on', !known); own.firstChild.oninput = e => { color = e.target.value; mark(); };
+  d.returnValue = ''; d.onclick = e => { const b = e.target.closest('button'); if (b?.dataset.c) { color = b.dataset.c; mark(); } else if (b) d.close(b.value); else if (e.target === d) d.close(''); }; d.onclose = () => done(d.returnValue === 'yes' ? color : ''); held.clear(); d.showModal(); }); }
+async function raiseWalls() {
+  const spots = wallSet(), at = w => hub.S.items.find(q => q.kind === 'wall' && Math.hypot(q.x - w.x, q.z - w.z) < .15 && Math.abs(q.r - w.r) < 3), all = spots.every(at), color = await askWall(hub.S.items.find(q => q.set)?.color || WALLS[0][1], all); if (!color) return;
+  const add = spots.filter(w => { const q = at(w); if (q) Object.assign(q, { x: w.x, z: w.z, r: w.r, w: w.w, d: w.d, set: true }); return !q; }); if (hub.S.items.length + add.length > MAXITEMS) return toast('물건과 배우는 모두 120개까지 놓을 수 있어요.');
+  hub.S.items.push(...add); hub.S.items.forEach(q => { if (q.set) q.color = color; }); hub.sel = null; hub.pop = false; commit(); rebuild('items'); toast(add.length ? `벽 ${add.length}장을 세웠어요. ‘되돌리기’를 누르면 없어져요.` : '벽 색을 모두 바꿨어요.');
+}
 async function resetAll() {
   if (!await ask('모두 처음 상태로 돌릴까요?', '놓은 물건과 배우, 조명과 디머, 장면, 벽과 바닥 색, 극장 치수가 모두 처음 값으로 돌아가요. 의견과 함께 쓰는 배치 목록은 지워지지 않아요.', '초기화하기', '그만두기')) return;
   hub.S = first(); hub.sel = hub.selL = null; hub.pop = hub.solo = false; hub.follow = hub.showGuides = hub.gagOn = true; store.set(KEY + '-gag', true); commit(); rebuild(); look('free'); toast('처음 상태로 돌렸어요. ‘되돌리기’를 누르면 전으로 돌아가요.');
@@ -29,10 +39,9 @@ function act(a, v) {
   else if (a === 'turn' && i) i.r = ((i.r + +v + 540) % 360) - 180;
   else if (a === 'sex' && i) i.sex = v;
   else if (a === 'pose' && i) i.pose = v;
-  else if (a === 'wallSet') { // 이미 그 자리에 서 있는 벽은 건너뛴다
-    const there = w => hub.S.items.some(q => /wall$/.test(q.kind) && Math.hypot(q.x - w.x, q.z - w.z) < .15), add = wallSet().filter(w => !there(w)); if (!add.length) return toast('벽이 이미 기본 자리에 다 서 있어요.');
-    if (hub.S.items.length + add.length > MAXITEMS) return toast('물건과 배우는 모두 120개까지 놓을 수 있어요.'); hub.S.items.push(...add); hub.sel = null; hub.pop = false; toast(`벽 ${add.length}장을 세웠어요. ‘되돌리기’를 누르면 없어져요.`); }
-  else if (a === 'copy' && i) { if (hub.S.items.length >= MAXITEMS) return; const o = { ...i, id: uid(), x: +(i.x + .3).toFixed(2), z: +(i.z + .3).toFixed(2) }; hub.S.items.push(o); hub.sel = o.id; hub.pop = false; }
+  else if (a === 'wallSet') return void raiseWalls();
+  else if (a === 'setAll' && i) { hub.alone = !hub.alone; if (!hub.alone) hub.S.items.forEach(q => { if (q.set) q.color = i.color; }); }
+  else if (a === 'copy' && i) { if (hub.S.items.length >= MAXITEMS) return; const o = { ...i, id: uid(), x: +(i.x + .3).toFixed(2), z: +(i.z + .3).toFixed(2) }; delete o.set; hub.S.items.push(o); hub.sel = o.id; hub.pop = false; }
   else if (a === 'del' && i) { hub.S.items = hub.S.items.filter(o => o !== i); hub.sel = null; }
   else if (a === 'pic') { picFor = v; $('pic').value = ''; return $('pic').click(); }
   else if (a === 'unpic') { if (i) i.img = ''; }
@@ -98,6 +107,7 @@ const target = p => p === 'stage' ? hub.S.stage : p === 'item' ? item() : p === 
 function setField(e, done) { const p = e.dataset.p; if (!p) return; const [o, k] = p.split('.'), t = target(o); if (!t) return;
   if (e.type === 'number' || e.type === 'range') { if (e.value === '' || !Number.isFinite(+e.value)) { if (done) e.value = k === 'cm' ? Math.round(t.h * 100) : k === 'all' || k === 'dia' ? t.w : Math.round((t[k] ?? 0) * 100) / 100; return; } let v = +e.value; if (!done && (v < +e.min || v > +e.max)) return; v = clamp(v, +e.min, +e.max); if (k === 'rows' || k === 'treads') v = Math.round(v); if (done) { e.value = v; document.querySelectorAll(`[data-p="${p}"]`).forEach(q => { if (q !== e) { q.value = v; if (q.type === 'range') q.style.setProperty('--v', fill(v, +q.min, +q.max)); } }); } if (k === 'cm') setTall(t, v); else if (k === 'all') t.w = t.h = t.d = v; else if (k === 'dia') t.w = t.d = v; else if (k === 'pan' || k === 'tilt') steer(t, { [k]: v }); else t[k] = v; if (o === 'item' && k === 'y') t.auto = false; if (o === 'lv' && !v) delete t[k]; if (e.type === 'range') { e.style.setProperty('--v', fill(v, +e.min, +e.max)); const w = e.parentNode.querySelector('output'), q = e.parentNode.querySelector('.pct input'); if (w) w.textContent = Math.round(v * 10) / 10 + e.dataset.u; if (q) q.value = Math.round(v); } }
   else if (e.type === 'text') { if (e.value.trim()) t[k] = e.value; else if (done) e.value = t[k]; } else if (k === 'bar') { t.bar = +e.value; if (t.bar < 3) t.x = clamp(t.x, -BARS[t.bar][1] / 2, BARS[t.bar][1] / 2); t.ch = outlet(t.bar, t.x); } else { t[k] = e.value; if (k === 'type') { const g = GEAR[t.type]; t.angle = g[4]; for (const n of ['name', 'own']) if (Object.values(GEAR).some(q => q[0] === t[n])) t[n] = g[0]; } }
+  if (o === 'item' && k === 'color' && t.set && !hub.alone) hub.S.items.forEach(q => { if (q.set) q.color = t.color; }); // 이어 세운 벽은 한꺼번에 칠한다
   if (o === 'stage') { buildStage(); buildItems(); if (SHOW_SPACE) paintFloor(); } else if (o === 'item') { buildItems(); if (done && SHOW_SPACE) paintFloor(); }
   buildLights(); buildGuides(); gapInfo(); if ($('meter')) { $('meter').innerHTML = meter(cue()); $('watts').innerHTML = watts(cue()); } if (o === 'lv' || o === 'cue') { paintBulbs(); const q = document.querySelector('#panel [data-a=dark]'); if (q) q.textContent = allText(cue()); } draw(true); if (done) { commit(); if (e.tagName === 'SELECT' || k === 'color' && o === 'light' || o === 'stage' && e.type === 'color') renderPanel(); if (o === 'light' && (k === 'bar' || k === 'type')) showLight(); if (o === 'stage' && e.type === 'number' && k !== 'pass') { look(CAMS[hub.camName] ? hub.camName : 'free'); renderPanel(); } if (e.type === 'text') renderPanel(); } }
 $('panel').addEventListener('input', e => { if (e.target.id === 'cast-range') $('cast-n').textContent = e.target.value; else if (!e.target.closest('.pct')) setField(e.target, false); });
