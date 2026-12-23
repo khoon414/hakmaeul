@@ -44,7 +44,7 @@ function labelMat() {
   const m = body({ map: t, roughness: .7 }); mats.set('soju', m); return m; }
 function soju(g, w, h, d, c) {
   const k = 'glass' + c; if (!mats.has(k)) mats.set(k, phone ? new THREE.MeshPhongMaterial({ color: c, shininess: 90, specular: '#8fb8a0' }) : new THREE.MeshStandardMaterial({ color: c, roughness: .16, metalness: .05 }));
-  const s = [w / .065, h / .215, d / .065]; part(g, sojuGlass, mats.get(k), ...s, 0, 0, 0); part(g, sojuCap, '#b9c4bd', ...s, 0, 0, 0); part(g, sojuLabel, labelMat(), ...s, 0, 0, 0).rotation.y = Math.PI / 2;
+  const s = [w / .065, h / .215, d / .065]; part(g, sojuGlass, mats.get(k), ...s, 0, 0, 0); part(g, sojuCap, '#0d4527', ...s, 0, 0, 0); part(g, sojuLabel, labelMat(), ...s, 0, 0, 0).rotation.y = Math.PI / 2;
   const o = new THREE.Mesh(sojuReach, mats.get(k)); o.position.y = h / 2; o.visible = false; g.add(o); // 병이 가늘어서 조금 빗나가게 눌러도 잡히게 하는, 보이지 않는 통
 }
 function model(i) {
