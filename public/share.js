@@ -1,5 +1,5 @@
 /* 배치 코드, 공유 목록, 의견 남기기 */
-import { hub, $, esc, uid, basicRig, wideRig, midRig, olderRig, basicScenes, wideScenes, midScenes, olderScenes, clean, KEY, store, commit, toast } from './core.js';
+import { hub, $, esc, uid, basicRig, ringRig, wideRig, midRig, olderRig, basicScenes, ringScenes, wideScenes, midScenes, olderScenes, clean, KEY, store, commit, toast } from './core.js';
 import { phone } from './kit.js';
 import { rebuild, CAMS, look } from './view.js';
 import { btn } from './ui.js';
@@ -13,12 +13,12 @@ const ITEM = ['kind', 'name', 'color', 'auto', 'sex', 'pose', 'pants', 'team', '
 const blank = (o = {}) => clean({ stage: {}, items: [], rig: [], scenes: [], ...o });
 function pack(o) {
   const st = blank().stage, items = o.items.map(i => slim(i, blank({ items: [{ kind: i.kind }] }).items[0], 'kind', ['id', 'img'])), rig = l => l.map(q => slim(q, blank({ rig: [{ type: q.type }] }).rig[0], 'type', ['id'])), cues = l => l.map(q => slim(q, blank({ scenes: [{}] }).scenes[0], '', ['id']));
-  const out = { v: 4, s: slim(o.stage, st, '', ['backImg', 'fun']), i: items }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b), R = rig(o.rig), C = cues(o.scenes), at = o.scenes.findIndex(c => c.id === o.scene);
+  const out = { v: 5, s: slim(o.stage, st, '', ['backImg', 'fun']), i: items }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b), R = rig(o.rig), C = cues(o.scenes), at = o.scenes.findIndex(c => c.id === o.scene);
   if (!same(R, rig(basicRig()))) out.r = R; if (!same(C, cues(basicScenes()))) out.c = C; if (at > 0) out.a = at; return out;
 }
 function unpack(o) {
   if (!o || typeof o !== 'object') return null; if (o.stage) return clean(o); // stage가 있으면 예전의 긴 코드
-  if (!o.s || !Array.isArray(o.i)) return null; const [rig0, cues0] = o.v === 4 ? [basicRig, basicScenes] : o.v === 3 ? [wideRig, wideScenes] : o.v === 2 ? [midRig, midScenes] : [olderRig, olderScenes], list = (a, names) => a.map(q => wide(q, names)), scenes = (Array.isArray(o.c) ? list(o.c, CUE) : cues0()).map((c, k) => ({ ...c, id: k }));
+  if (!o.s || !Array.isArray(o.i)) return null; const [rig0, cues0] = o.v === 5 ? [basicRig, basicScenes] : o.v === 4 ? [ringRig, ringScenes] : o.v === 3 ? [wideRig, wideScenes] : o.v === 2 ? [midRig, midScenes] : [olderRig, olderScenes], list = (a, names) => a.map(q => wide(q, names)), scenes = (Array.isArray(o.c) ? list(o.c, CUE) : cues0()).map((c, k) => ({ ...c, id: k }));
   return clean({ stage: wide(o.s, []), items: list(o.i, ITEM), rig: Array.isArray(o.r) ? list(o.r, LAMP) : rig0(), scenes, scene: o.a || 0 });
 }
 async function squeeze(bytes, Way, max = 4e6) { const rd = new Blob([bytes]).stream().pipeThrough(new Way('deflate-raw')).getReader(), out = []; let size = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; size += value.length; if (size > max) { rd.cancel(); throw Error('too big'); } out.push(value); } return new Uint8Array(await new Blob(out).arrayBuffer()); }

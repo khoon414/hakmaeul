@@ -1,7 +1,7 @@
 /* 누르고 끄는 동작을 모아 시작하는 곳 */
 import * as THREE from 'three';
 import { WEAR, MAXCAST, PLAN, BARS, GEAR } from './settings.js';
-import { hub, $, clamp, uid, mk, chName, flip, offOf, outOf, MAXL, outlet, lt, basicRig, mkScene, basicScenes, plan, hall, inStage, edgeD, fits, first, fresh, clean, SHOW_SPACE, MAXITEMS, KEY, store, cue, item, light, spotAt, past, future, saved, commit, travel, hist, toast, poly, overlap, sides, problems, free, narrow, setTall } from './core.js';
+import { hub, $, clamp, uid, mk, chName, flip, offOf, outOf, MAXL, outlet, lt, basicRig, mkScene, basicScenes, plan, hall, inStage, edgeD, fits, wallSet, first, fresh, clean, SHOW_SPACE, MAXITEMS, KEY, store, cue, item, light, spotAt, past, future, saved, commit, travel, hist, toast, poly, overlap, sides, problems, free, narrow, setTall } from './core.js';
 import './kit.js';
 import { groundAt, buildItems } from './things.js';
 import { buildStage, paintFloor } from './theater.js';
@@ -29,6 +29,9 @@ function act(a, v) {
   else if (a === 'turn' && i) i.r = ((i.r + +v + 540) % 360) - 180;
   else if (a === 'sex' && i) i.sex = v;
   else if (a === 'pose' && i) i.pose = v;
+  else if (a === 'wallSet') { // 이미 그 자리에 서 있는 벽은 건너뛴다
+    const there = w => hub.S.items.some(q => /wall$/.test(q.kind) && Math.hypot(q.x - w.x, q.z - w.z) < .15), add = wallSet().filter(w => !there(w)); if (!add.length) return toast('벽이 이미 기본 자리에 다 서 있어요.');
+    if (hub.S.items.length + add.length > MAXITEMS) return toast('물건과 배우는 모두 120개까지 놓을 수 있어요.'); hub.S.items.push(...add); hub.sel = null; hub.pop = false; toast(`벽 ${add.length}장을 세웠어요. ‘되돌리기’를 누르면 없어져요.`); }
   else if (a === 'copy' && i) { if (hub.S.items.length >= MAXITEMS) return; const o = { ...i, id: uid(), x: +(i.x + .3).toFixed(2), z: +(i.z + .3).toFixed(2) }; hub.S.items.push(o); hub.sel = o.id; hub.pop = false; }
   else if (a === 'del' && i) { hub.S.items = hub.S.items.filter(o => o !== i); hub.sel = null; }
   else if (a === 'pic') { picFor = v; $('pic').value = ''; return $('pic').click(); }

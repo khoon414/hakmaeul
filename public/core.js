@@ -22,16 +22,20 @@ export const SO_LIMIT = 3000, SO_MAX = 3300, MAXL = 24;
 // 콘센트는 바튼마다 9개, 채널 번호가 세 개씩 되풀이된다(기본서 1쪽 그림). 3번 바튼과 스탠드는 소디머에 꽂는다
 export const outlet = (bar, x) => { const k = clamp(Math.round(x / .95) + 4, 0, 8) % 3; return bar === 0 ? 'M' + (4 + k) : bar === 1 ? 'M' + (1 + k) : 'S1'; };
 export const lt = (type, bar, x, tx, tz, o = {}) => ({ id: uid(), name: GEAR[type][0], type, bar, x, y: 1.8, z: 3, tx, ty: 0, tz, color: GELS[0][1], angle: GEAR[type][4], ch: outlet(bar, x), cl: 0, cr: 0, ct: 0, cb: 0, gobo: '', ...o });
-// 첫 세팅: 기본서 1쪽 그림대로 2번 바튼에 퍼넬 9대를 1 2 3 1 2 3 1 2 3 순서로 단다. 1번은 왼쪽, 2번은 중앙, 3번은 오른쪽(객석에서 볼 때) 동그라미를 비추고 가장자리만 조금 겹친다. 뒤쪽은 1번 바튼의 4·5·6번 한 대씩
-// AIM: 왼쪽 다섯 대가 비추는 곳과 빛 넓이 [좌우 m, 앞뒤 m, 각도]. 동그라미 안이 고르고 무대 앞으로 새는 빛이 적은 값을 계산해서 골랐다. 오른쪽은 왼쪽을 뒤집은 것이다
+// 첫 세팅: 기본서 1쪽 그림대로 2번 바튼에 퍼넬 9대를 1 2 3 1 2 3 1 2 3 순서로, 1번 바튼에 4 5 6을 한 대씩 단다. 1·2·3은 앞쪽 왼쪽·중앙·오른쪽, 4·5·6은 그 뒤쪽과 벽(wallSet이 세우는 자리)을 비춘다. 서로 겹쳐서 다 켜면 하나의 넓은 빛처럼 이어진다
+// AIM: 비추는 곳과 빛 넓이 [좌우 m, 앞뒤 m, 각도]. 바닥과 벽이 얼룩 없이 고르고 무대 앞으로 새는 빛이 적은 값을 계산해서 골랐다. 왼쪽만 적고 오른쪽은 뒤집어 쓴다. 4는 [바튼 자리, 좌우, 앞뒤, 각도]
 export const SIDES = ['왼쪽', '중앙', '오른쪽'];
-const AIM = { 1: [[-3.3, 2.1, 22], [-2.4, 2.3, 23], [-2.6, .8, 13]], 2: [[-.4, 2.1, 23], [0, 2.1, 27]] }, WIDE = { 1: [[-4.7, .4, 32], [-4, 1.3, 32], [-4.2, 1.9, 24]], 2: [[.4, 2.1, 31], [0, -.3, 27]] };
+const AIM = { 1: [[-4, .3, 30], [-3.4, 2.1, 19], [-3.9, .5, 24]], 2: [[-1.2, 2.5, 23], [0, 1.7, 32]], 4: [-.6, -2.8, -.8, 35], 5: [0, 0, -1, 35] };
+const RING = { 1: [[-3.3, 2.1, 22], [-2.4, 2.3, 23], [-2.6, .8, 13]], 2: [[-.4, 2.1, 23], [0, 2.1, 27]] }, WIDE = { 1: [[-4.7, .4, 32], [-4, 1.3, 32], [-4.2, 1.9, 24]], 2: [[.4, 2.1, 31], [0, -.3, 27]] }; // 예전 값
 const mains = A => Array.from({ length: 9 }, (_, k) => { const ch = k % 3, n = (k - ch) / 3, flip = ([x, z, a]) => [-x, z, a], [tx, tz, angle] = ch === 0 ? A[1][n] : ch === 2 ? flip(A[1][2 - n]) : n < 2 ? A[2][n] : flip(A[2][0]); return lt('fresnel', 1, +((k - 4) * .95).toFixed(2), tx, tz, { ch: 'M' + (ch + 1), angle, name: SIDES[ch] + ' 퍼넬' }); });
-const rest = () => [ // 뒤쪽과 소디머 조명
-  ...[[-2.2, -.6], [0, -1.7], [2.2, -.6]].map(([c, z], k) => lt('fresnel', 0, c * 1.2, c, z, { ch: 'M' + (k + 4), angle: 30, name: `뒤 ${SIDES[k]} 퍼넬` })),
+const night = () => [ // 소디머 조명
   lt('par', 2, -3.2, -1.2, .3, { color: '#3f6bff', ch: 'S1', name: '밤 소파 왼쪽' }), lt('par', 2, 3.2, 1.2, .3, { color: '#3f6bff', ch: 'S1', name: '밤 소파 오른쪽' }), lt('ellip', 2, 0, -.739, -.533, { ch: 'S2', name: '독백 엘립', angle: 10 })];
-export const basicRig = () => [...mains(AIM), ...rest()];
+const rears = () => { const { 4: [x, tx, tz, angle], 5: c } = AIM; return [[x, tx, tz, angle], c, [-x, -tx, tz, angle]].map(([x, tx, tz, angle], k) => lt('fresnel', 0, x, tx, tz, { ch: 'M' + (k + 4), angle, name: `뒤 ${SIDES[k]} 퍼넬` })); };
+const rest = () => [ // 예전 세팅의 뒤쪽 조명
+  ...[[-2.2, -.6], [0, -1.7], [2.2, -.6]].map(([c, z], k) => lt('fresnel', 0, c * 1.2, c, z, { ch: 'M' + (k + 4), angle: 30, name: `뒤 ${SIDES[k]} 퍼넬` })), ...night()];
+export const basicRig = () => [...mains(AIM), ...rears(), ...night()];
 // 예전 첫 세팅들. 손대지 않은 저장본을 새 세팅으로 바꾸고, 그때 만든 짧은 코드를 그대로 열기 위해 남겨 둔다
+export const ringRig = () => [...mains(RING), ...rest()], ringScenes = () => [mkScene('1장 낮', 14, { M1: 70, M2: 70, M3: 70, M4: 70, M5: 70, M6: 70 }), ...olderScenes().slice(1)]; // 2026년 12월 23일 낮에 잠깐
 export const wideRig = () => [...mains(WIDE), ...rest()]; // 2026년 12월 23일 낮에 잠깐
 export const midRig = () => [...Array.from({ length: 9 }, (_, k) => lt('fresnel', 1, +((k - 4) * .95).toFixed(2), (k % 3 - 1) * 2.7, .7, { ch: 'M' + (k % 3 + 1), angle: 24, name: SIDES[k % 3] + ' 퍼넬' })), ...rest()]; // 2026년 12월 23일까지
 export const olderRig = () => [ // 2026년 12월 22일까지. 기본서 2쪽처럼 앞 구역 1·2·3은 양쪽 앞에서 두 대씩, 뒤 구역 4·5·6은 한 대씩
@@ -82,6 +86,13 @@ export const within = ([x, z], P) => { let c = false; for (let i = 0, j = P.leng
 export const hallLine = (s, seats) => { const q = sideOf(s), H = hall(s), sc = s < 0 && seats ? screens() : []; return [...(sc.length ? [q.D, sc[0][0], ...sc.map(k => k[1])] : [q.go(q.B, post()), H.E, H.S]), H.P, H.Q, H.C, H.V]; };
 export const inStage = p => { let c = false; const P = hub.G.pts; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > p[1] !== P[j][1] > p[1] && p[0] < (P[j][0] - P[i][0]) * (p[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 export const edgeD = p => Math.min(...hub.G.pts.map((a, i) => segD(p, a, hub.G.pts[(i + 1) % hub.G.pts.length])[0]));
+// 벽 기본 세팅: 공연 때 보통 세우는 자리. 가운데 세 장은 객석과 나란히, 양옆은 무대 앞 모서리까지 비스듬히 이어 세운다. 마지막 한 장은 남는 폭에 맞춰 좁아진다
+export function wallSet() {
+  const [, W, , T] = KINDS.wall, D = hub.G.pts[3], kx = W * 1.5, kz = D[1] - (D[0] - kx) * .757, ex = D[0] - .07 - kx, ez = D[1] - .03 - kz, L = Math.hypot(ex, ez), u = [ex / L, ez / L], r = -Math.atan2(u[1], u[0]) * 180 / Math.PI, out = [-1, 0, 1].map(k => mk('wall', k * W, +(kz - T / 2).toFixed(3)));
+  if (!(ex > .3)) return out.filter(i => fits(poly(i)));
+  for (let at = 0; L - at > .25; at += W) { let w = Math.min(W, L - at); const one = s => mk('wall', +(s * (kx + u[0] * (at + w / 2) + u[1] * T / 2)).toFixed(3), +(kz + u[1] * (at + w / 2) - u[0] * T / 2).toFixed(3), +(s * r).toFixed(1), { w: +w.toFixed(2) }); while (w > .3 && !fits(poly(one(1)))) w -= .02; if (w > .3) out.push(one(-1), one(1)); }
+  return out;
+}
 export const fits = P => P.every(p => inStage(p) || edgeD(p) < .015) && ![2, hub.G.pts.length - 2].some(i => inside(hub.G.pts[i], P) && P.every((a, k) => segD(hub.G.pts[i], a, P[(k + 1) % 4])[0] > .015));
 // 처음 상태: 빈 무대와 기본 조명
 export function first() { const scenes = basicScenes(); return { v: 3, stage: { ...PLAN }, items: [], rig: basicRig(), scenes, scene: scenes[0].id }; }
@@ -93,7 +104,7 @@ export const POSES = { stand: '서기', crane: '학포즈', sit: '의자에 앉�
 export const PANTS = WEAR[0][2];
 // 예전 기본 조명을 손대지 않은 채 저장해 둔 것은 지금의 기본 조명으로 바꾼다
 const bare = l => JSON.stringify(l.map(({ id, ...q }) => q.lv ? { ...q, lv: Object.entries(q.lv).sort() } : q));
-export const fresh = o => { const old = o && [[wideRig, wideScenes], [midRig, midScenes], [olderRig, olderScenes]].find(([r]) => bare(o.rig) === bare(r())); if (!old) return o; const same = bare(o.scenes) === bare(old[1]()), k = o.scenes.findIndex(c => c.id === o.scene); o.rig = basicRig(); if (same) { o.scenes = basicScenes(); o.scene = o.scenes[Math.max(0, k)].id; } return o; };
+export const fresh = o => { const old = o && [[ringRig, ringScenes], [wideRig, wideScenes], [midRig, midScenes], [olderRig, olderScenes]].find(([r]) => bare(o.rig) === bare(r())); if (!old) return o; const same = bare(o.scenes) === bare(old[1]()), k = o.scenes.findIndex(c => c.id === o.scene); o.rig = basicRig(); if (same) { o.scenes = basicScenes(); o.scene = o.scenes[Math.max(0, k)].id; } return o; };
 export function clean(o) { // 저장본이나 붙여넣은 코드는 여기서 걸러서 받는다
   const b = first(); if (!o || typeof o !== 'object' || !o.stage || !Array.isArray(o.items)) return null;
   const s = o.stage, key = v => typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v) ? v : '';
