@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GEAR, HAZE, BARS } from './settings.js';
 import { hub, clamp, fmt, CH, inStage, SHOW_SPACE, cue, outOf, glowOf, outAll, item, light, spotAt, poly, sides } from './core.js';
 import { phone, ucyl, ink, LAMPBLACK, part, lampBody, wipe } from './kit.js';
+import { roof } from './theater.js';
 import { firstHit, edge, airMesh, flareMesh } from './haze.js';
 import { soft, room, spot, cast } from './shadow.js';
 
@@ -23,6 +24,10 @@ export let lamps = [], lightTags = [];
 // 조명 탭에서 조명을 하나 고르면 그 조명만 밝게, 나머지와 작업등은 어둡게 보여 준다. 저장된 장면의 밝기는 바꾸지 않는다
 hub.solo = true; const picked = () => hub.tab === 'light' && hub.sub === 'rig' && light(), alone = () => hub.solo && !!picked(), workNow = () => (alone() ? Math.min(hub.shown.work, 5) : hub.shown.work) / 100 * 3;
 export const level = l => { const v = l.ch ? hub.shown.lv[l.ch] || 0 : 0; return !alone() ? v : l.id === hub.selL ? v || cue().lv[l.ch] || 80 : v * .12; };
+// 스탠드의 방향. pan은 좌우(0 무대 안쪽, 90 오른쪽, 180 객석 쪽), tilt는 위아래(0 수평, +는 위). 저장은 비추는 곳(tx, ty, tz)으로 한다
+const eye = new THREE.Raycaster(), landing = (from, dir) => { eye.set(from, dir); eye.near = .3; eye.far = 24; const h = eye.intersectObjects([...hub.solid, ...roof.children, ...hub.itemsG.children], true).find(h => h.face); return h && { p: h.point, n: h.face.normal.clone().transformDirection(h.object.matrixWorld) }; };
+export const facing = l => { const x = l.tx - l.x, y = l.ty - l.y, z = l.tz - l.z, D = 180 / Math.PI; return { pan: Math.round(Math.atan2(x, -z) * D), tilt: Math.round(Math.atan2(y, Math.hypot(x, z)) * D) }; };
+export function steer(l, change) { const { pan, tilt } = { ...facing(l), ...change }, a = pan * Math.PI / 180, b = tilt * Math.PI / 180, from = new THREE.Vector3(l.x, l.y, l.z), dir = new THREE.Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b)), p = landing(from, dir)?.p || from.addScaledVector(dir, 3); [l.tx, l.ty, l.tz] = p.toArray().map(v => +v.toFixed(3)); }
 let air = []; // 디머가 바뀌면 함께 밝기를 바꿀 렌즈 번짐
 const glow = l => Math.sqrt(clamp(level(l), 0, 100) / 100);
 export function buildLights(keep) {
@@ -44,9 +49,11 @@ export function buildLights(keep) {
     const f = new THREE.Group(), flat = Math.hypot(dir.x, dir.z) > .01, X = flat ? new THREE.Vector3(-dir.z, 0, dir.x).normalize() : new THREE.Vector3(1, 0, 0), Y = dir.clone().negate();
     q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, X.clone().cross(Y))); f.position.copy(from);
     lampBody(f, l.type, () => ink(l.id === hub.selL ? '#ff4f80' : LAMPBLACK), new THREE.MeshBasicMaterial({ color: on ? l.color : '#2a2c31' }), q, Math.atan2(-X.z, X.x), l.bar === 3).userData.own = true; f.traverse(o => { o.userData.light = l.id; }); hub.lightsG.add(f);
-    if (l.bar === 3) { const st = new THREE.Group(), base = Math.abs(l.x) < hub.G.w / 2 && inStage([l.x, l.z]) ? 0 : -hub.S.stage.rise; part(st, ucyl, '#2b2b30', .035, l.y - base, .035, l.x, (l.y + base) / 2, l.z); part(st, ucyl, '#2b2b30', .5, .03, .5, l.x, base + .015, l.z); st.traverse(o => o.castShadow = false); hub.lightsG.add(st); }
+    if (l.bar === 3) { const st = new THREE.Group(), base = Math.abs(l.x) < hub.G.w / 2 && inStage([l.x, l.z]) ? 0 : -hub.S.stage.rise; part(st, ucyl, '#2b2b30', .035, l.y - base, .035, l.x, (l.y + base) / 2, l.z); part(st, ucyl, '#2b2b30', .5, .03, .5, l.x, base + .015, l.z); st.traverse(o => o.castShadow = false);
+      // 봉은 가늘어서 잡기 어렵다. 보이지 않는 굵은 기둥을 둘러서 스탠드 어디를 잡아도 옮길 수 있게 한다
+      part(st, ucyl, new THREE.MeshBasicMaterial({ visible: false }), .36, l.y - base, .36, l.x, (l.y + base) / 2, l.z).castShadow = false; st.traverse(o => { o.userData.light = l.id; }); hub.lightsG.add(st); }
     if (hub.tab !== 'light') return; lightTags.push({ id: l.id, p: from.clone().add(new THREE.Vector3(0, .3, 0)), t: l.ch ? l.ch[0] === 'M' ? l.ch[1] : '소' + l.ch[1] : '?', ...boxOf(l.ch ? outOf(c, l.ch) : 0), c: 'main' + (l.id === hub.selL ? ' pick' : '') });
-    if (l === picked()) { const g = new THREE.Group(), o = new THREE.Mesh(new THREE.RingGeometry(.16, .24, 32), new THREE.MeshBasicMaterial({ color: '#ff4d7a', depthTest: false, transparent: true })), d = new THREE.Mesh(new THREE.CircleGeometry(.4, 20), new THREE.MeshBasicMaterial({ color: '#ff4d7a', depthTest: false, transparent: true, opacity: .25 })); { const c = firstHit(from, dir); if (c && !inStage([l.tx, l.tz]) && c.up) g.position.copy(c.p).setY(c.p.y + .02); else g.position.set(l.tx, .02, l.tz); } [o, d].forEach(m => { m.rotation.x = -Math.PI / 2; m.renderOrder = 6; m.userData = { own: true, aim: l.id }; g.add(m); }); hub.lightsG.add(g); } });
+    if (l === picked()) { const g = new THREE.Group(), o = new THREE.Mesh(new THREE.RingGeometry(.16, .24, 32), new THREE.MeshBasicMaterial({ color: '#ff4d7a', depthTest: false, transparent: true })), d = new THREE.Mesh(new THREE.CircleGeometry(.4, 20), new THREE.MeshBasicMaterial({ color: '#ff4d7a', depthTest: false, transparent: true, opacity: .25 })); if (l.bar === 3) { const c = landing(from, dir), n = c && c.p.distanceTo(to) < .2 ? c.n : dir.clone().negate(); if (n.dot(dir) > 0) n.negate(); g.position.copy(to).addScaledVector(n, .02); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); } else { const c = firstHit(from, dir); if (c && !inStage([l.tx, l.tz]) && c.up) g.position.copy(c.p).setY(c.p.y + .02); else g.position.set(l.tx, .02, l.tz); } [o, d].forEach(m => { m.rotation.x = -Math.PI / 2; m.renderOrder = 6; m.userData = { own: true, aim: l.id }; g.add(m); }); hub.lightsG.add(g); } });
 }
 export function goScene(id) { // 다음 장면으로 넘어가는 모습을 정한 시간만큼 보여 준다
   const from = JSON.parse(JSON.stringify(hub.shown)); hub.S.scene = id; const c = outAll(cue()), T = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : cue().fade * 1000; hub.shown = from; buildLights(true); const t0 = performance.now(), me = hub.fading = Math.random() + 1;

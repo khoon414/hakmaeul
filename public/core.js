@@ -22,13 +22,17 @@ export const SO_LIMIT = 3000, SO_MAX = 3300, MAXL = 24;
 // 콘센트는 바튼마다 9개, 채널 번호가 세 개씩 되풀이된다(기본서 1쪽 그림). 3번 바튼과 스탠드는 소디머에 꽂는다
 export const outlet = (bar, x) => { const k = clamp(Math.round(x / .95) + 4, 0, 8) % 3; return bar === 0 ? 'M' + (4 + k) : bar === 1 ? 'M' + (1 + k) : 'S1'; };
 export const lt = (type, bar, x, tx, tz, o = {}) => ({ id: uid(), name: GEAR[type][0], type, bar, x, y: 1.8, z: 3, tx, ty: 0, tz, color: GELS[0][1], angle: GEAR[type][4], ch: outlet(bar, x), cl: 0, cr: 0, ct: 0, cb: 0, gobo: '', ...o });
-// 첫 세팅: 기본서 1쪽 그림대로 2번 바튼에 퍼넬 9대를 1 2 3 1 2 3 1 2 3 순서로 달고, 1번은 왼쪽, 2번은 중앙, 3번은 오른쪽(객석에서 볼 때)을 비춘다. 뒤쪽은 1번 바튼의 4·5·6번 한 대씩
-export const SIDES = ['왼쪽', '중앙', '오른쪽'], basicRig = () => [
-  ...Array.from({ length: 9 }, (_, k) => lt('fresnel', 1, +((k - 4) * .95).toFixed(2), (k % 3 - 1) * 2.7, .7, { ch: 'M' + (k % 3 + 1), angle: 24, name: SIDES[k % 3] + ' 퍼넬' })),
+// 첫 세팅: 기본서 1쪽 그림대로 2번 바튼에 퍼넬 9대를 1 2 3 1 2 3 1 2 3 순서로 단다. 1번은 왼쪽, 2번은 중앙, 3번은 오른쪽(객석에서 볼 때)이고, 서로 조금 겹치면서 무대 앞 끝과 양옆까지 고르게 비춘다. 뒤쪽은 1번 바튼의 4·5·6번 한 대씩
+// AIM: 왼쪽 다섯 대가 비추는 곳과 빛 넓이 [좌우 m, 앞뒤 m, 각도]. 무대 바닥 밝기를 계산해서 가장 고른 값으로 골랐다. 오른쪽은 왼쪽을 뒤집은 것이다
+export const SIDES = ['왼쪽', '중앙', '오른쪽'];
+const AIM = { 1: [[-4.7, .4, 32], [-4, 1.3, 32], [-4.2, 1.9, 24]], 2: [[.4, 2.1, 31], [0, -.3, 27]] }, aimOf = k => { const ch = k % 3, n = (k - ch) / 3, flip = ([x, z, a]) => [-x, z, a]; return ch === 0 ? AIM[1][n] : ch === 2 ? flip(AIM[1][2 - n]) : n < 2 ? AIM[2][n] : flip(AIM[2][0]); };
+const rest = () => [ // 뒤쪽과 소디머 조명
   ...[[-2.2, -.6], [0, -1.7], [2.2, -.6]].map(([c, z], k) => lt('fresnel', 0, c * 1.2, c, z, { ch: 'M' + (k + 4), angle: 30, name: `뒤 ${SIDES[k]} 퍼넬` })),
   lt('par', 2, -3.2, -1.2, .3, { color: '#3f6bff', ch: 'S1', name: '밤 소파 왼쪽' }), lt('par', 2, 3.2, 1.2, .3, { color: '#3f6bff', ch: 'S1', name: '밤 소파 오른쪽' }), lt('ellip', 2, 0, -.739, -.533, { ch: 'S2', name: '독백 엘립', angle: 10 })];
-// 2026년 12월 22일까지 쓰던 첫 세팅. 손대지 않은 저장본을 새 세팅으로 바꾸고, 그때 만든 짧은 코드를 그대로 열기 위해 남겨 둔다
-export const olderRig = () => [ // 기본서 2쪽처럼 앞 구역 1·2·3은 양쪽 앞에서 두 대씩, 뒤 구역 4·5·6은 한 대씩
+export const basicRig = () => [...Array.from({ length: 9 }, (_, k) => { const [tx, tz, angle] = aimOf(k); return lt('fresnel', 1, +((k - 4) * .95).toFixed(2), tx, tz, { ch: 'M' + (k % 3 + 1), angle, name: SIDES[k % 3] + ' 퍼넬' }); }), ...rest()];
+// 예전 첫 세팅들. 손대지 않은 저장본을 새 세팅으로 바꾸고, 그때 만든 짧은 코드를 그대로 열기 위해 남겨 둔다
+export const midRig = () => [...Array.from({ length: 9 }, (_, k) => lt('fresnel', 1, +((k - 4) * .95).toFixed(2), (k % 3 - 1) * 2.7, .7, { ch: 'M' + (k % 3 + 1), angle: 24, name: SIDES[k % 3] + ' 퍼넬' })), ...rest()]; // 2026년 12월 23일까지
+export const olderRig = () => [ // 2026년 12월 22일까지. 기본서 2쪽처럼 앞 구역 1·2·3은 양쪽 앞에서 두 대씩, 뒤 구역 4·5·6은 한 대씩
   ...[[-2.9, 'M1'], [0, 'M2'], [2.9, 'M3']].flatMap(([c, ch]) => [-1.05, 1.05].map(o => lt('fresnel', 1, c + o, c * .95, .9, { ch, angle: 27 }))),
   ...[[-2.2, -.6, 'M4'], [0, -1.7, 'M5'], [2.2, -.6, 'M6']].map(([c, z, ch]) => lt('fresnel', 0, c * 1.2, c, z, { ch, angle: 30 })),
   lt('par', 2, -3.2, -1.2, .3, { color: '#3f6bff', ch: 'S1', name: '밤 소파 왼쪽' }), lt('par', 2, 3.2, 1.2, .3, { color: '#3f6bff', ch: 'S1', name: '밤 소파 오른쪽' }), lt('ellip', 2, 0, -.739, -.533, { ch: 'S2', name: '독백 엘립', angle: 10 })];
@@ -41,6 +45,7 @@ export const glowOf = v => v > 0 ? .18 + .82 * Math.min(v, 100) / 100 : 0;
 export const outOf = (c, k) => isOff(c, k) ? 0 : (k === 'work' ? c.work : c.lv[k]) || 0, outAll = c => ({ work: outOf(c, 'work'), lv: Object.fromEntries(CH.map(k => [k, outOf(c, k)])) });
 export const mkScene = (name, work, lv, fade = 2) => ({ id: uid(), name, work, fade, lv });
 export const basicScenes = () => SCENES.map(([name, work, lv, fade]) => mkScene(name, work, { ...lv }, fade));
+export const midScenes = () => [mkScene('1장 낮', 14, { M1: 80, M2: 80, M3: 80, M4: 70, M5: 70, M6: 70 }), ...olderScenes().slice(1)];
 export const olderScenes = () => [mkScene('1장 낮', 14, { M1: 85, M2: 85, M3: 85, M4: 65, M5: 65, M6: 65 }), mkScene('독백', 2, { S2: 100 }), mkScene('암전', 0, {}, 1), mkScene('2장 밤', 3, { S1: 100, M5: 20 }, 3)];
 export const backFloor = () => slope(99) - hub.S.stage.rise, sillY = () => backFloor() + BOOTH.sill;
 const ENTRY = 1.1; // 왼쪽 가벽과 무대 사이 입구 폭: 사진으로 어림한 값
@@ -84,8 +89,8 @@ export const setTall = (i, cm) => { i.h = +(cm / 100).toFixed(2); i.w = +(i.h * 
 export const POSES = { stand: '서기', crane: '학포즈', sit: '의자에 앉기', floor: '바닥에 앉기', arms: '팔 벌리기', point: '가리키기', hold: '손잡기' };
 export const PANTS = WEAR[0][2];
 // 예전 기본 조명을 손대지 않은 채 저장해 둔 것은 지금의 기본 조명으로 바꾼다
-const bare = l => JSON.stringify(l.map(({ id, ...q }) => q));
-export const fresh = o => { if (o) { if (bare(o.rig) === bare(olderRig())) { const same = bare(o.scenes) === bare(olderScenes()), k = o.scenes.findIndex(c => c.id === o.scene); o.rig = basicRig(); if (same) { o.scenes = basicScenes(); o.scene = o.scenes[Math.max(0, k)].id; } } } return o; };
+const bare = l => JSON.stringify(l.map(({ id, ...q }) => q.lv ? { ...q, lv: Object.entries(q.lv).sort() } : q));
+export const fresh = o => { const old = o && [[midRig, midScenes], [olderRig, olderScenes]].find(([r]) => bare(o.rig) === bare(r())); if (!old) return o; const same = bare(o.scenes) === bare(old[1]()), k = o.scenes.findIndex(c => c.id === o.scene); o.rig = basicRig(); if (same) { o.scenes = basicScenes(); o.scene = o.scenes[Math.max(0, k)].id; } return o; };
 export function clean(o) { // 저장본이나 붙여넣은 코드는 여기서 걸러서 받는다
   const b = first(); if (!o || typeof o !== 'object' || !o.stage || !Array.isArray(o.items)) return null;
   const s = o.stage, key = v => typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v) ? v : '';
@@ -94,14 +99,14 @@ export function clean(o) { // 저장본이나 붙여넣은 코드는 여기서 �
   const items = o.items.filter(i => i && Object.hasOwn(KINDS, i.kind)).slice(0, MAXITEMS).map(i => { const k = KINDS[i.kind]; const one = SOLID[i.kind] ? n(i.w, .05, 12, k[1]) : 0; return { id: uid(), kind: i.kind, name: str(i.name, k[0]), x: n(i.x, -20, 20, 0), z: n(i.z, -20, 20, 0), y: n(i.y, 0, 12, 0), auto: i.auto !== false, r: n(i.r, -360, 360, 0), w: n(i.w, .05, 20, k[1]), h: n(i.h, .05, 12, k[2]), d: n(i.d, .05, 20, k[3]), color: col(i.color, k[4]), img: key(i.img), ...(one ? { w: one, h: one, d: one } : i.kind === 'cylinder' ? { d: n(i.w, .05, 20, k[1]) } : {}), ...(i.kind === 'person' ? { auto: true, sex: i.sex === 'f' ? 'f' : 'm', pose: i.pose === 'kneel' ? 'floor' : Object.hasOwn(POSES, i.pose) ? i.pose : 'stand', pants: col(i.pants, PANTS), team: Object.hasOwn(hub.FORMS, i.team) ? i.team : '', hold: Array.isArray(i.hold) && i.hold.length === 3 ? [n(i.hold[0], 0, 66, 0), n(i.hold[1], .7, 1.1, .88), n(i.hold[2], .7, 1.1, .88)] : null } : {}) }; });
   const raw = (Array.isArray(o.scenes) ? o.scenes : []).filter(c => c && typeof c === 'object').slice(0, 30), level = (l, k) => n(l?.[k], 0, 100, 0); let rig, scenes;
   if (Array.isArray(o.rig)) {
-    rig = o.rig.filter(l => l && Object.hasOwn(GEAR, l.type)).slice(0, MAXL).map(l => { const g = GEAR[l.type]; return { id: uid(), name: str(l.name, g[0]), ...(str(l.own, '') ? { own: str(l.own, '') } : {}), type: l.type, bar: Math.round(n(l.bar, 0, 3, 1)), x: n(l.x, -15, 15, 0), y: n(l.y, .1, 12, 1.8), z: n(l.z, -15, 20, 3), tx: n(l.tx, -15, 15, 0), ty: n(l.ty, 0, 5, 0), tz: n(l.tz, -15, 15, 0), color: col(l.color, GELS[0][1]), angle: n(l.angle, g[2], g[3], g[4]), ch: CH.includes(l.ch) ? l.ch : '', cl: n(l.cl, 0, 90, 0), cr: n(l.cr, 0, 90, 0), ct: n(l.ct, 0, 90, 0), cb: n(l.cb, 0, 90, 0), gobo: Object.hasOwn(GOBOS, l.gobo) ? l.gobo : '' }; });
+    rig = o.rig.filter(l => l && Object.hasOwn(GEAR, l.type)).slice(0, MAXL).map(l => { const g = GEAR[l.type]; return { id: uid(), name: str(l.name, g[0]), ...(str(l.own, '') ? { own: str(l.own, '') } : {}), type: l.type, bar: Math.round(n(l.bar, 0, 3, 1)), x: n(l.x, -15, 15, 0), y: n(l.y, .1, 12, 1.8), z: n(l.z, -15, 20, 3), tx: n(l.tx, -25, 25, 0), ty: +l.bar === 3 ? n(l.ty, -3, 12, 0) : n(l.ty, 0, 5, 0), tz: n(l.tz, -25, 25, 0), color: col(l.color, GELS[0][1]), angle: n(l.angle, g[2], g[3], g[4]), ch: CH.includes(l.ch) ? l.ch : '', cl: n(l.cl, 0, 90, 0), cr: n(l.cr, 0, 90, 0), ct: n(l.ct, 0, 90, 0), cb: n(l.cb, 0, 90, 0), gobo: Object.hasOwn(GOBOS, l.gobo) ? l.gobo : '' }; });
     scenes = raw.map(c => ({ id: uid(), was: c.id, name: str(c.name, '장면'), work: n(c.work, 0, 100, 15), fade: n(c.fade, 0, 20, 2), lv: Object.fromEntries(CH.filter(k => level(c.lv, k)).map(k => [k, level(c.lv, k)])), ...offOf(c.off) }));
   } else { // 첫 버전은 장면마다 조명이 따로 있었다: 같은 조명은 한 대로 합쳐 가까운 바튼에 달고, 켜짐과 밝기는 채널로 옮긴다
     rig = []; const seen = new Map(), G0 = plan(stage);
     scenes = raw.map(c => { const lv = {}; (Array.isArray(c.lights) ? c.lights : []).filter(Boolean).slice(0, 8).forEach(l => { const k = [l.x, l.y, l.z, l.tx, l.tz, l.color, l.angle].join(); if (!seen.has(k)) { if (rig.length >= CH.length) return; const z = n(l.z, -15, 20, 3), y = n(l.y, .1, 12, 3), bar = y > 2.5 ? BARS.findIndex(b => Math.abs(b[0] - G0.d / 2 - z) < .8) : -1, ch = CH[rig.length]; seen.set(k, ch); rig.push(lt('big', bar < 0 ? 3 : bar, n(l.x, -15, 15, 0), n(l.tx, -15, 15, 0), n(l.tz, -15, 15, 0), { name: str(l.name, '조명'), y, z, color: col(l.color, '#ffffff'), angle: n(l.angle, 10, 42, 30), ch })); } if (l.on !== false) lv[seen.get(k)] = n(l.power, 0, 100, 60); }); return { id: uid(), was: c.id, name: str(c.name, '장면'), work: n(c.work, 0, 100, 15), fade: 2, lv }; });
   }
-  // 비추는 곳은 언제나 바닥이다. 예전에 공중을 겨눈 조명은 같은 방향 그대로 바닥까지 늘린다
-  { const D = plan(stage).d / 2; rig.forEach(l => { if (!l.ty) return; const [x, y, z] = l.bar < 3 ? [l.x, stage.lamp, BARS[l.bar][0] - D] : [l.x, l.y, l.z], drop = y - l.ty; if (drop > .05) { const len = Math.hypot(l.tx - x, l.tz - z), k = Math.min(y / drop, len > .01 ? 14 / len : 1e3); l.tx = clamp(+(x + (l.tx - x) * k).toFixed(3), -15, 15); l.tz = clamp(+(z + (l.tz - z) * k).toFixed(3), -15, 15); } l.ty = 0; }); }
+  // 바튼 조명이 비추는 곳은 언제나 바닥이고, 스탠드는 벽이나 천장도 비춘다. 예전에 공중을 겨눈 조명은 같은 방향 그대로 바닥까지 늘린다
+  { const D = plan(stage).d / 2; rig.forEach(l => { if (!l.ty || l.bar === 3) return; const [x, y, z] = l.bar < 3 ? [l.x, stage.lamp, BARS[l.bar][0] - D] : [l.x, l.y, l.z], drop = y - l.ty; if (drop > .05) { const len = Math.hypot(l.tx - x, l.tz - z), k = Math.min(y / drop, len > .01 ? 14 / len : 1e3); l.tx = clamp(+(x + (l.tx - x) * k).toFixed(3), -15, 15); l.tz = clamp(+(z + (l.tz - z) * k).toFixed(3), -15, 15); } l.ty = 0; }); }
   if (!scenes.length) scenes = b.scenes;
   const cur = scenes.find(c => c.was === o.scene) || scenes[0]; scenes.forEach(c => delete c.was);
   return { v: 3, stage, items, rig, scenes, scene: cur.id };
