@@ -7,7 +7,7 @@
   // 계정 이름이 보이는 workers.dev 주소는 끈다. 사이트는 hakmaeul.pages.dev로 열고, 이 Worker는 저장만 맡는다
   "workers_dev": false,
   "preview_urls": false,
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/", "/api/*"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // 의견과 배치 목록을 저장하는 곳. 따로 만들 것은 없고 처음 배포할 때 저절로 생겨요.
   "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],

@@ -20,10 +20,7 @@ const text = (v, max) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').repla
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/')) { // 링크를 채팅에 보냈을 때 뜨는 그림은 전체 주소로 적어야 보인다
-      const page = await env.ASSETS.fetch(req); if (url.pathname !== '/' || !page.ok) return page;
-      return new HTMLRewriter().on('meta[property="og:image"]', { element(e) { e.setAttribute('content', url.origin + '/brand/stage.jpg'); } }).transform(page);
-    }
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (req.method !== 'GET') { // 다른 사이트가 몰래 보내는 요청은 받지 않는다
       if (req.headers.get('origin') !== url.origin) return no(403, '이 사이트 안에서만 쓸 수 있어요.');
       if (+(req.headers.get('content-length') || 0) > 20000) return no(413, '내용이 너무 길어요.');
