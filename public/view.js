@@ -1,7 +1,7 @@
 /* 화면 그리기, 시점, 캡처 */
 import * as THREE from 'three';
 import { BARS, TURN } from './settings.js';
-import { hub, $, clamp, sillY, slope, DECK, hall, inStage, SHOW_SPACE, item, light, spotAt, commit, toast, within, segD, outlet, chName, wallSet } from './core.js';
+import { hub, $, clamp, sillY, backFloor, slope, DECK, hall, inStage, SHOW_SPACE, item, light, spotAt, commit, toast, within, segD, outlet, chName, wallSet } from './core.js';
 import { view, phone, ink, LAMPBLACK } from './kit.js';
 import { groundAt, settle, carry, buildItems } from './things.js';
 import { walls, outline, roof, rig, buildStage, paintFloor } from './theater.js';
@@ -114,6 +114,7 @@ export function look(name) {
   if (name === 'free') hub.cam.position.set(.2, .5, .84).normalize().multiplyScalar(need(w * 1.02, h * 1.5) + d * .4).add(t);
   else if (name === 'top') { t.set(0, 0, 0); hub.cam.position.set(0, need(w * 1.15, d * 1.25), .01); }
   else if (name === 'booth') { t.set(0, .7, -.5); hub.cam.position.set(.62, sillY() + .5, hall(1).V[1] + 1.5); }
+  else if (name === 'door') { const H = hall(1), p = H.go(H.M, -.65, -.27), y = backFloor() + 1.28; hub.cam.position.set(p[0], y, p[1]); t.set(p[0] - 4.75, y - 1.08, p[1] - 8.8); } // 문을 열고 막 들어온 자리. 이 사이트를 처음 여는 사람만 여기서 시작한다
   else if (name === 'stage') { const z = hub.G.cz + hub.G.R + gap + rows * .45; hub.cam.position.set(0, 1.6, wallSet()[1].z + .35); t.set(0, slope(z - hub.G.cz) + DECK - rise + .8, z); } // 벽 기본 세팅의 가운데 벽 바로 앞에 선 배우의 눈높이에서 객석을 본다. 벽이 없어도 같은 자리다
    else hub.cam.position.set(Math.sin(a) * R, slope(R) + DECK - rise + 1.2, hub.G.cz + Math.cos(a) * R);
   hub.ctl.target.copy(t); hub.cam.updateProjectionMatrix(); hub.ctl.update(); markCam(name); buildLights(); draw(true);
