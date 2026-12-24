@@ -35,17 +35,38 @@ function badge(from) {
 const gagMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mats.set('gag', gagMat);
 function actor(sex, pose, shirt, pants, skin, lod = 'hi', hold) { if (!folk) { callFolk(); return null; } const g = new THREE.Group(), M = [shirt, pants, skin]; posed(sex === 'f' ? 'f' : 'm', pose || 'stand', lod, hold).forEach((geo, k) => { const o = new THREE.Mesh(geo, M[k]); o.castShadow = o.receiveShadow = true; g.add(o); }); return g; }
 // 소주병: 옆모습(반지름, 높이)을 한 바퀴 돌려 만든다. 상표는 실제 회사 것이 아니라 '소주' 글자만 넣는다
-const turned = l => { const g = new THREE.LatheGeometry(l.map(p => new THREE.Vector2(...p)), 28); KEEP.add(g); return g; };
-const sojuGlass = turned([[0, 0], [.029, 0], [.0318, .002], [.0325, .006], [.0325, .108], [.0318, .118], [.0295, .129], [.0255, .142], [.021, .155], [.0172, .167], [.0148, .179], [.0138, .19], [.0138, .203]]), sojuCap = turned([[.0148, .195], [.0152, .196], [.0152, .213], [.0145, .215], [0, .215]]), sojuLabel = turned([[.0328, .03], [.0328, .098]]), sojuReach = new THREE.CylinderGeometry(.075, .075, .25, 8); KEEP.add(sojuReach);
-function labelMat() {
-  if (mats.has('soju')) return mats.get('soju'); const c = document.createElement('canvas'), t = new THREE.CanvasTexture(c); c.width = 1024; c.height = 342; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const x = c.getContext('2d'); x.fillStyle = '#f4f2e8'; x.fillRect(0, 0, 1024, 342); x.fillStyle = '#2c8a52'; x.fillRect(0, 0, 1024, 20); x.fillRect(0, 322, 1024, 20); x.textAlign = 'center'; x.textBaseline = 'middle';
-  [256, 768].forEach(at => { x.fillStyle = '#1c5b37'; x.font = '700 150px sans-serif'; x.fillText('소주', at, 160); x.font = '600 38px sans-serif'; x.fillText('360ml', at, 272); }); // 앞뒤 양쪽에서 읽힌다
-  const m = body({ map: t, roughness: .7 }); mats.set('soju', m); return m; }
+const turned = (l, seg = 40) => { const g = new THREE.LatheGeometry(l.map(p => new THREE.Vector2(p[0] / 1000, p[1] / 1000)), seg); KEEP.add(g); return g; };
+// 유리의 옆모습(mm). 셋째 값은 그 높이의 밝기: 두꺼운 바닥, 목이 시작되는 곳, 술이 차 있는 선은 어둡게 보인다
+const SOJU = [[0, .6, .2], [25, 0, .15], [28.5, 1.4, .18], [30.4, 4.2, .3], [31.4, 7.5, .6], [32.1, 11, .85], [32.5, 15, 1], [32.5, 60, 1], [32.5, 117.5, 1], [32.2, 120.5, 1], [31.4, 124.5, 1], [30.1, 127.5, 1], [28.4, 130, 1], [26.4, 132.5, .95], [24.4, 135, .7], [22.4, 137.4, .4], [20.4, 139.8, .16], [18.6, 142, .08], [17.3, 144.3, .12], [16.6, 146.8, .5], [16.1, 150.5, .85], [15.6, 156, 1], [14.9, 165, 1], [14.25, 170.6, .8], [14.15, 171.8, .15], [14.05, 172.9, .2], [13.95, 173.8, 1.12], [13.4, 180, 1.15], [13, 187, 1.1], [12.6, 191.5, .9], [13.5, 192.8, .4], [13.6, 195, .4], [12.2, 196.2, .4]];
+const sojuGlass = turned(SOJU); { const n = SOJU.length, c = new Float32Array(sojuGlass.attributes.position.count * 3); for (let k = 0; k < c.length; k++) c[k] = SOJU[(k / 3 | 0) % n][2]; sojuGlass.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+// 돌림 뚜껑: 아래 고리, 나사산이 비치는 띠, 손이 미끄러지지 않게 파인 세로 홈
+const CAP = [[13.4, 195.8], [14.3, 196.2], [14.4, 199.6], [13.9, 200], [13.5, 200.4], [13.9, 200.9], [14.1, 202], [13.6, 203.1], [14.1, 204.2], [13.6, 205.3], [14, 206.3], [13.7, 206.8], [14.2, 207.2], [14.2, 212.2], [13.9, 213.4], [13.2, 214.5], [12.2, 215], [0, 215]], sojuCap = turned(CAP, 96);
+{ const P = sojuCap.attributes.position, n = CAP.length; for (let k = 0; k < P.count; k++) { const at = k % n, side = k / n | 0; if (side % 2 && (at === 12 || at === 13)) { P.setX(k, P.getX(k) * .955); P.setZ(k, P.getZ(k) * .955); } } sojuCap.computeVertexNormals(); }
+const sojuLabel = turned([[32.75, 29], [32.75, 106]]), sojuReach = new THREE.CylinderGeometry(.075, .075, .25, 8); KEEP.add(sojuReach);
+function labelMat() { // 미색 종이에 붓으로 쓴 듯한 '소주'. 앞뒤 양쪽에서 읽힌다
+  if (mats.has('sojuLabel')) return mats.get('sojuLabel'); const c = document.createElement('canvas'), t = new THREE.CanvasTexture(c), x = c.getContext('2d'); c.width = 1360; c.height = 512; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  x.fillStyle = '#f3f5e6'; x.fillRect(0, 0, 1360, 512); x.lineCap = 'round';
+  // 붓 한 획: 시작, 휘는 점, 끝, 시작 굵기, 끝 굵기
+  const brush = (a, m, b, w0, w1) => { for (let k = 0; k <= 40; k++) { const u = k / 40, v = 1 - u; x.beginPath(); x.arc(v * v * a[0] + 2 * v * u * m[0] + u * u * b[0], v * v * a[1] + 2 * v * u * m[1] + u * u * b[1], (w0 * v + w1 * u) / 2, 0, 7); x.fill(); } };
+  for (const at of [340, 1020]) { x.save(); x.translate(at, 0);
+    const wash = x.createRadialGradient(-82, 330, 10, -82, 330, 74); wash.addColorStop(0, '#5fae6a'); wash.addColorStop(.75, '#8ccf86'); wash.addColorStop(1, '#8ccf8600'); x.fillStyle = wash; x.beginPath(); x.arc(-82, 330, 74, 0, 7); x.fill(); // 초록 물감 자국
+    x.fillStyle = '#17181a'; brush([72, 62], [60, 120], [8, 158], 25, 9); brush([66, 100], [92, 132], [130, 146], 17, 22); brush([68, 158], [71, 178], [67, 198], 20, 17); brush([-4, 212], [66, 190], [146, 203], 17, 25); // 소
+    brush([14, 272], [70, 258], [122, 264], 18, 21); brush([80, 272], [62, 320], [10, 348], 22, 9); brush([70, 306], [96, 332], [134, 342], 15, 21); brush([-6, 384], [70, 364], [150, 376], 17, 25); brush([74, 384], [80, 420], [66, 462], 23, 10); // 주
+    x.fillStyle = '#6f7d72'; x.textAlign = 'center'; x.font = '600 25px "IBM Plex Sans KR", sans-serif'; x.fillText('360mL', -82, 462); x.fillText('SOJU', -82, 110); x.restore(); }
+  const m = body({ map: t, roughness: .75 }); mats.set('sojuLabel', m); return m; }
+// 비치는 초록 유리: 가운데는 맑고 옆으로 갈수록 두껍고 진해 보인다. 세로로 길게 비친 빛은 받은 조명만큼만 밝다. 진짜 굴절 계산은 느려서 쓰지 않는다
+function glassMat(c) {
+  const k = 'sojuGlass' + c; if (mats.has(k)) return mats.get(k); const m = new THREE.MeshLambertMaterial({ color: c, vertexColors: true, transparent: true });
+  m.onBeforeCompile = s => { s.uniforms.rim = { value: new THREE.Color('#07451f') }; s.fragmentShader = 'uniform vec3 rim;\n' + s.fragmentShader
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      vec3 eye = normalize(vViewPosition); float side = 1. - clamp(dot(normal, eye), 0., 1.); vec3 across = normalize(cross(eye, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)); float at = dot(normal, across);
+      diffuseColor.rgb = mix(diffuseColor.rgb, rim * (.4 + .6 * vColor), smoothstep(.22, .78, side)); diffuseColor.a = mix(.86, .98, max(smoothstep(.2, .8, side), 1. - vColor.g)); normal = normalize(normal + eye);`)
+    .replace('#include <opaque_fragment>', `float glint = .75 * smoothstep(.09, .03, abs(at + .6)) + .4 * smoothstep(.17, .06, abs(at - .5)); outgoingLight += reflectedLight.directDiffuse / max(diffuseColor.g, .08) * vec3(.85, 1., .7) * glint * .38; diffuseColor.a = min(1., diffuseColor.a + glint * .3);
+      #include <opaque_fragment>`); };
+  mats.set(k, m); return m; }
 function soju(g, w, h, d, c) {
-  const k = 'glass' + c; if (!mats.has(k)) mats.set(k, phone ? new THREE.MeshPhongMaterial({ color: c, shininess: 90, specular: '#8fb8a0' }) : new THREE.MeshStandardMaterial({ color: c, roughness: .16, metalness: .05 }));
-  const s = [w / .065, h / .215, d / .065]; part(g, sojuGlass, mats.get(k), ...s, 0, 0, 0); part(g, sojuCap, '#0d4527', ...s, 0, 0, 0); part(g, sojuLabel, labelMat(), ...s, 0, 0, 0).rotation.y = Math.PI / 2;
-  const o = new THREE.Mesh(sojuReach, mats.get(k)); o.position.y = h / 2; o.visible = false; g.add(o); // 병이 가늘어서 조금 빗나가게 눌러도 잡히게 하는, 보이지 않는 통
+  const s = [w / .065, h / .215, d / .065]; part(g, sojuGlass, glassMat(c), ...s, 0, 0, 0); part(g, sojuCap, '#0e4825', ...s, 0, 0, 0); part(g, sojuLabel, labelMat(), ...s, 0, 0, 0).rotation.y = Math.PI / 2;
+  const o = new THREE.Mesh(sojuReach, labelMat()); o.position.y = h / 2; o.visible = false; g.add(o); // 병이 가늘어서 조금 빗나가게 눌러도 잡히게 하는, 보이지 않는 통
 }
 function model(i) {
   let g = new THREE.Group(); const { w, h, d, color: c } = i, dk = shade(c, .7), t = Math.min(.06, w / 5, d / 5);
