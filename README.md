@@ -8,6 +8,7 @@
 | --- | --- |
 | `/` | 메인 홈페이지 |
 | `/shows` | 공연 연보 |
+| `/library` | 연극 자료(카드로 보는 조명 기본서) |
 | `/stage` | 무대 시뮬레이션 |
 
 > 화면 속 밝기와 색은 실제와 다를 수 있어요. 벽 고정과 조명 설치는 선생님이나 극장 담당자와 꼭 확인하세요.
@@ -65,6 +66,7 @@
 - `public/stage.html`, `public/style.css`: 시뮬레이션 화면 모양
 - `public/index.html`, `public/home.js`: 메인 홈페이지
 - `public/shows.html`, `public/showlist.js`, `public/shows.js`: 공연 연보(목록은 `shows.js`)
+- `public/library.html`, `public/library.js`: 연극 자료. 카드 그림은 `public/cards/`에 있고 `-s`가 붙은 것은 목록용 작은 그림
 - `public/home.css`: 메인 홈페이지와 공연 연보의 화면 모양
 - `public/people.js`: 배우 모델(직접 고치지 않아요)
 - `public/brand/`: 로고

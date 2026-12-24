@@ -1,0 +1,30 @@
+/* 연극 자료: 카드를 누르면 화면 가득 띄우고 옆으로 넘겨 본다 */
+const $ = id => document.getElementById(id);
+const links = [...document.querySelectorAll('.cards a')], box = $('viewer'), strip = $('strip');
+let at = 0;
+
+strip.append(...links.map(a => { const i = new Image(1440, 1800); i.dataset.src = a.href; i.alt = a.firstElementChild.alt; return i; }));
+const show = n => {
+  at = n;
+  for (const i of [n, n + 1, n - 1]) { const g = strip.children[i]; if (g && !g.src) g.src = g.dataset.src; } // 앞뒤 한 장까지만 미리 받는다
+  $('count').textContent = `${n + 1} / ${links.length}`; $('prev').disabled = !n; $('next').disabled = n === links.length - 1;
+};
+const go = (n, behavior = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth') => {
+  if (n < 0 || n >= links.length) return;
+  show(n); strip.scrollTo({ left: n * strip.clientWidth, behavior });
+};
+
+links.forEach((a, n) => a.onclick = e => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault(); box.showModal(); document.documentElement.style.overflow = 'hidden';
+  go(n, 'instant'); strip.focus({ preventScroll: true }); history.pushState({ card: 1 }, '');
+});
+let still; strip.onscroll = () => { clearTimeout(still); still = setTimeout(() => { if (box.open) show(Math.round(strip.scrollLeft / strip.clientWidth)); }, 90); };
+$('prev').onclick = () => go(at - 1); $('next').onclick = () => go(at + 1);
+box.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); go(at + d); } };
+addEventListener('resize', () => box.open && go(at, 'instant'));
+
+// 휴대폰의 뒤로 가기로도 닫힌다
+$('close').onclick = () => box.close();
+box.onclose = () => { document.documentElement.style.overflow = ''; links[at].focus(); if (history.state?.card) history.back(); };
+addEventListener('popstate', () => box.open && box.close());
