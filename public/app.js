@@ -29,7 +29,7 @@ async function raiseWalls() {
 }
 async function resetAll() {
   if (!await guard('모두 처음 상태로 돌릴까요?', '놓은 물건과 배우, 조명과 디머, 장면, 벽과 바닥 색, 극장 치수가 모두 처음 값으로 돌아가요. 저장한 데이터와 의견, 공유 목록은 지워지지 않아요.', '초기화하기', true)) return;
-  hub.S = first(); hub.sel = hub.selL = null; hub.pop = hub.solo = false; hub.follow = hub.showGuides = hub.gagOn = true; store.set(KEY + '-gag', true); commit(); rebuild(); look('free'); toast('처음 상태로 돌렸어요. ‘되돌리기’를 누르면 전으로 돌아가요.');
+  hub.S = first(); hub.sel = hub.selL = null; hub.pop = hub.solo = false; hub.follow = hub.showGuides = hub.gagOn = hub.pianoOn = true; store.set(KEY + '-gag', true); store.set(KEY + '-piano', true); commit(); rebuild(); look('free'); toast('처음 상태로 돌렸어요. ‘되돌리기’를 누르면 전으로 돌아가요.');
 }
 function setCast(n) { const t = team()[0]?.team; cast.n = clamp(n, 1, t ? most(t) : MAXCAST); if (t) lineUp(t, false, true); else renderPanel(); }
 // 조명을 한꺼번에 떼거나 바꾸는 버튼. 저장하지 않은 배치이면 먼저 묻는다. 도구와 배우를 지우는 버튼은 묻지 않는다(되돌리기로 한 번에 돌아온다): [묻는 말, 무엇이 사라지는지, 버튼 글자]
@@ -91,6 +91,7 @@ function act(a, v, sure) {
   else if (a === 'reset') return resetAll();
   else if (a === 'gagKeep') { hub.pop = false; return renderPop(); }
   // 숨긴 것은 이 브라우저에만 따로 적어 둔다. 배치(hub.S)에 넣지 않아서 되돌리기나 공유와는 상관없고, 초기화하기로만 돌아온다
+  else if (a === 'pianoHide') { hub.pianoOn = hub.pop = false; store.set(KEY + '-piano', false); renderPop(); buildStage(); draw(true); return toast('피아노를 치웠어요. 설정에서 ‘초기화하기’를 했을 때만 다시 나와요.'); }
   else if (a === 'gagHide') { hub.gagOn = hub.pop = false; store.set(KEY + '-gag', false); renderPop(); buildStage(); draw(true); return toast('숨겼어요. 설정에서 ‘초기화하기’를 했을 때만 다시 나와요.'); }
   else if (a === 'import') return openCode($('code').value).then(ok => ok && closeFiles());
   else if (a === 'planPut') return putPlan();
@@ -122,7 +123,9 @@ $('panel').addEventListener('keydown', e => { if (!e.target.closest('.rename') |
 $('panel').addEventListener('focusout', e => { const r = e.target.closest('.rename'); if (r && hub.naming && !r.contains(e.relatedTarget) && document.hasFocus()) saveName(); });
 $('pop').addEventListener('input', e => setField(e.target, false));
 $('pop').addEventListener('change', e => setField(e.target, true));
-$('pop').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a, b.dataset.v); });
+// 휴대폰에서 물건을 눌러 작은 메뉴가 손가락 바로 밑에 뜨면 같은 손짓이 메뉴 버튼까지 누른다. 메뉴 안에서 시작한 누름만 받는다(e.detail이 0이면 키보드)
+let popDown = false; addEventListener('pointerdown', e => popDown = $('pop').contains(e.target), true);
+$('pop').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && (popDown || !e.detail)) act(b.dataset.a, b.dataset.v); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && hub.pop) { hub.pop = false; renderPop(); } });
 /* 브라우저의 뒤로, 앞으로 가기는 오른쪽 메뉴에서 열었던 화면 사이를 오간다. 맨 앞의 '문턱'(edge)까지 돌아오면 나갈지 물어본다.
    Claude 안의 페이지는 바깥 창의 기록을 건드리지 않도록 쓰지 않는다 */
@@ -191,7 +194,7 @@ addEventListener('keydown', e => { const typing = /INPUT|TEXTAREA|SELECT/.test(e
 // 조명실 불의 기본값이 꺼짐으로 바뀌어서, 쓰던 배치도 한 번만 새 기본값으로 맞춘다(-booth)
 function start(d) {
   hub.imgs = store.get(KEY + '-img') || {}; for (const k in hub.imgs) if (!/^data:image\/jpeg;base64,/.test(hub.imgs[k])) delete hub.imgs[k];
-  Object.assign(hub.imgs, d?.imgs); hub.G = plan(PLAN); hub.S = clean(d?.S) || fresh(clean(store.get(KEY))) || first(); if (!store.get(KEY + '-booth')) { hub.S.stage.booth = PLAN.booth; store.set(KEY + '-booth', 1); } hub.quality = store.get(KEY + '-q') || 'auto'; hub.gagOn = store.get(KEY + '-gag') !== false; hub.fx = store.get(KEY + '-fx') !== false; hub.soft = store.get(KEY + '-soft') !== false; if (d?.tab && d.tab !== 'light') hub.tab = d.tab; hub.G = plan(hub.S.stage); hub.last = JSON.stringify(hub.S); hist();
+  Object.assign(hub.imgs, d?.imgs); hub.G = plan(PLAN); hub.S = clean(d?.S) || fresh(clean(store.get(KEY))) || first(); if (!store.get(KEY + '-booth')) { hub.S.stage.booth = PLAN.booth; store.set(KEY + '-booth', 1); } hub.quality = store.get(KEY + '-q') || 'auto'; hub.gagOn = store.get(KEY + '-gag') !== false; hub.pianoOn = store.get(KEY + '-piano') !== false; hub.fx = store.get(KEY + '-fx') !== false; hub.soft = store.get(KEY + '-soft') !== false; if (d?.tab && d.tab !== 'light') hub.tab = d.tab; hub.G = plan(hub.S.stage); hub.last = JSON.stringify(hub.S); hist();
   try { init3d(); } catch (e) { console.error(e); $('loading').textContent = '이 브라우저에서는 3D를 켤 수 없어요. 크롬이나 엣지 최신 버전으로 열거나, 설정에서 하드웨어 가속을 켜 주세요.'; $('panel').textContent = ''; return; }
   dressMode();
   size(); rebuild(); setQuality(); look('free');
