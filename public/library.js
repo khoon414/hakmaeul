@@ -1,4 +1,4 @@
-/* 연극 자료: 카드를 누르면 화면 가득 띄우고 옆으로 넘겨 본다 */
+/* 연극 자료: ‘처음부터 읽기’나 카드를 누르면 화면 가득 띄우고 옆으로 넘겨 본다 */
 const $ = id => document.getElementById(id);
 const links = [...document.querySelectorAll('.cards a')], box = $('viewer'), strip = $('strip');
 let at = 0;
@@ -14,11 +14,12 @@ const go = (n, behavior = matchMedia('(prefers-reduced-motion:reduce)').matches 
   show(n); strip.scrollTo({ left: n * strip.clientWidth, behavior });
 };
 
-links.forEach((a, n) => a.onclick = e => {
-  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-  e.preventDefault(); box.showModal(); document.documentElement.style.overflow = 'hidden';
+const open = n => {
+  box.showModal(); document.documentElement.style.overflow = 'hidden';
   go(n, 'instant'); strip.focus({ preventScroll: true }); history.pushState({ card: 1 }, '');
-});
+};
+$('read').onclick = () => open(0);
+links.forEach((a, n) => a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); open(n); });
 let still; strip.onscroll = () => { clearTimeout(still); still = setTimeout(() => { if (box.open) show(Math.round(strip.scrollLeft / strip.clientWidth)); }, 90); };
 $('prev').onclick = () => go(at - 1); $('next').onclick = () => go(at + 1);
 box.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); go(at + d); } };
