@@ -63,7 +63,7 @@ li b{flex:none}.ok{color:var(--ok)}.bad{color:var(--bad)}#labels .bad{color:#fff
 .lighting aside{color-scheme:dark;--bg:#1a1114;--ink:#f8ece5;--sub:#bda3a0;--line:#3b272d;--soft:#2a1b20;--lamp:#ffd98a;--ok:#ffd98a;--bad:#ff9382;background:var(--bg);color:var(--ink);border-color:#000}
 .lighting aside button[aria-pressed=true],.lighting aside .main{background:var(--lamp);color:#3a1a00;border-color:var(--lamp);font-weight:600}
 .desk{font-variant-numeric:tabular-nums}.desk h2{font-size:15px;font-weight:600;margin:20px 0 4px}.desk h2 small{font-weight:400;margin-left:8px;color:var(--sub);opacity:1}.desk h3{font-size:14px;font-weight:400;color:var(--sub);margin:18px 0 8px}
-.desk .note{font-size:13.5px;line-height:1.45}.desk .care{margin-top:20px}.desk .now{font-size:14px;color:var(--sub);margin:14px 0 -6px}
+.desk .note{font-size:13.5px;line-height:1.45}.desk .now{font-size:14px;color:var(--sub);margin:14px 0 -6px}
 .wide{width:100%;background:var(--lamp);border-color:var(--lamp);color:#3a1a00;font-weight:600}.wide[aria-expanded=true]{background:none;color:var(--ink);border-color:var(--line)}
 .gear{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}.gear button{padding:8px 2px}.gear small{display:block}
 .pick,.scenes{list-style:none;margin:0;padding:0}.pick li,.scenes li{padding:0;gap:0;border:0;border-bottom:1px solid var(--line)}
