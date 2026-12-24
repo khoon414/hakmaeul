@@ -129,7 +129,7 @@ export function clean(o) { // 저장본이나 붙여넣은 코드는 여기서 �
 }
 // 남는 공간, 지나갈 수 있는 바닥, 좁거나 겹친 곳 표시. true로 바꾸면 모두 다시 보인다
 export const SHOW_SPACE = false;
-hub.S = undefined, hub.sel = null, hub.selL = null, hub.tab = 'place', hub.imgs = {}, hub.showFloor = true, hub.showGuides = true, hub.gagOn = true, hub.fx = true, hub.soft = true, hub.few = false, hub.quality = 'auto';
+hub.S = undefined, hub.sel = null, hub.selL = null, hub.tab = 'place', hub.imgs = {}, hub.showFloor = true, hub.showGuides = true, hub.gagOn = true, hub.pianoOn = true, hub.fx = true, hub.soft = true, hub.few = false, hub.quality = 'auto';
 export const MAXITEMS = 120, KEY = 'hakmaeul-sogeukjang', store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
 export const cue = () => hub.S.scenes.find(c => c.id === hub.S.scene) || hub.S.scenes[0], item = () => hub.S.items.find(i => i.id === hub.sel), light = () => hub.S.rig.find(l => l.id === hub.selL);
 hub.sub = 'rig', hub.shown = null, hub.fading = 0; // shown: 지금 화면에 켜져 있는 밝기(장면이 바뀌는 동안에는 두 장면의 사이 값)
