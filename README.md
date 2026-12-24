@@ -14,7 +14,7 @@
 
 ## 공연 연보에 공연을 더하고 싶을 때
 
-[`public/shows.js`](public/shows.js)에 공연을 한 묶음씩 적어요. 연도와 제목만 있어도 되고, 적는 방법은 파일 맨 위에 있어요. 포스터는 `public/posters/`에 올리고 파일 이름을 적어요. 메인 홈페이지에는 최근 공연 세 개가 저절로 보여요.
+[`public/shows.js`](public/shows.js)에 공연을 한 묶음씩 적어요. 연도와 제목만 있어도 되고, 적는 방법은 파일 맨 위에 있어요. 포스터는 `public/posters/`에 올리고 파일 이름을 적어요. 메인 홈페이지에는 가장 최근 공연이 저절로 보여요.
 
 누구나 보는 사이트이니 이름과 사진은 본인이 괜찮다고 한 것만 올려 주세요.
 
@@ -62,7 +62,6 @@
 - `public/index.html`, `public/home.js`: 메인 홈페이지
 - `public/shows.html`, `public/showlist.js`, `public/shows.js`: 공연 연보(목록은 `shows.js`)
 - `public/home.css`: 메인 홈페이지와 공연 연보의 화면 모양
-- `public/home/`: 메인 홈페이지 그림(시뮬레이션에서 뽑음)
 - `public/people.js`: 배우 모델(직접 고치지 않아요)
 - `public/brand/`: 로고
 - `src/worker.js`: 의견과 배치 목록을 저장하는 작은 서버

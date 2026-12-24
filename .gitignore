@@ -12,6 +12,5 @@ node_modules/
 *.heic
 !public/brand/*.png
 !public/brand/stage.jpg
-!public/home/card.jpg
 !public/posters/**
 .DS_Store

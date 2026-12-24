@@ -6,25 +6,22 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <link rel="stylesheet" href="home.css">
 <link rel="icon" href="brand/icon-32.png" sizes="32x32"><link rel="icon" href="brand/icon.png" sizes="192x192"><link rel="apple-touch-icon" href="brand/touch.png">
-<meta property="og:title" content="학마을"><meta property="og:description" content="경인교육대학교 연극동아리 학마을. 공연 연보를 보고, 소극장 무대를 3D로 꾸며 보세요."><meta property="og:image" content="https://hakmaeul.pages.dev/home/card.jpg"><meta property="og:url" content="https://hakmaeul.pages.dev/"><meta property="og:type" content="website">
-</head><body>
+<meta property="og:title" content="학마을"><meta property="og:description" content="경인교육대학교 연극동아리 학마을. 공연 연보를 보고, 소극장 무대를 3D로 꾸며 보세요."><meta property="og:image" content="https://hakmaeul.pages.dev/brand/card.png"><meta property="og:url" content="https://hakmaeul.pages.dev/"><meta property="og:type" content="website">
+</head><body class="home">
 <a class="skip" href="#main">본문으로 바로 가기</a>
-<div class="hero" data-cue="day">
-<div class="set"><picture><source media="(max-aspect-ratio:4/5)" srcset="home/day-phone.webp"><img class="day" src="home/day.webp" alt="" width="1920" height="1080" fetchpriority="high"></picture>
-<picture><source media="(max-aspect-ratio:4/5)" data-src="home/solo-phone.webp"><img class="solo" data-src="home/solo.webp" alt="" width="1920" height="1080"></picture>
-<picture><source media="(max-aspect-ratio:4/5)" data-src="home/night-phone.webp"><img class="night" data-src="home/night.webp" alt="" width="1920" height="1080"></picture></div>
-<header class="top wrap"><a class="logo" href="/" aria-label="학마을 홈"><img src="brand/crane.webp" alt="" width="502" height="233"><span>학마을</span></a>
-<nav aria-label="메뉴"><a href="/shows">공연 연보</a><a href="/stage">무대 시뮬레이션</a><a href="https://cafe.daum.net/bulnabee" target="_blank" rel="noopener">카페<svg class="ext" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 1.5h7.5v7.5M10.3 1.7L1.5 10.5"/></svg></a></nav></header>
-<div class="sign"><img src="brand/crane.webp" alt="" width="502" height="233"><h1>학마을</h1><p>경인교육대학교 연극동아리</p></div>
-<div class="cues" role="group" aria-label="무대 조명 바꾸기"><span>조명 바꾸기</span><div><button data-cue="day" aria-pressed="true">낮</button><button data-cue="solo" aria-pressed="false">독백</button><button data-cue="night" aria-pressed="false">밤</button><button data-cue="out" aria-pressed="false">암전</button></div></div>
-</div>
-<main id="main" class="doors">
-<a class="door sim" href="/stage"><div><h2>무대 시뮬레이션</h2><p>우리 소극장을 3D로 옮겨 놓았어요. 벽과 가구를 세우고, 배우를 놓고, 조명을 달아 객석에서 어떻게 보일지 미리 볼 수 있어요.</p></div><span class="go">무대 꾸며 보기</span><img class="shot" src="home/tool.webp" alt="소극장 무대에 가구와 배우를 놓고 있는 시뮬레이션 화면" width="1440" height="900" loading="lazy"></a>
-<a class="door book" href="/shows"><div><h2>공연 연보</h2><p id="book-text">1976년부터 이어 온 학마을의 공연을 한곳에 모으고 있어요.</p></div><span class="go">연보 보기</span></a>
-<a class="door cafe" href="https://cafe.daum.net/bulnabee" target="_blank" rel="noopener"><div><h2>학마을 카페</h2><p>다음 카페로 바로 가요.</p></div><span class="go">카페 가기<svg class="ext" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 1.5h7.5v7.5M10.3 1.7L1.5 10.5"/></svg></span></a>
+<header class="name wrap"><span class="crane" aria-hidden="true"></span><h1>학마을</h1><p>경인교육대학교 연극동아리</p></header>
+<main id="main" class="panels wrap">
+<a class="panel sim" href="/stage"><div><h2>무대 시뮬레이션</h2><p>소극장에 벽과 가구를 세우고, 조명까지 달아 미리 볼 수 있어요.</p><span class="go">무대 꾸미러 가기</span></div><svg class="art" viewBox="46 28 548 334" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+<path d="M50 262V112L320 84V212Z" fill="#a62a48"/><path d="M590 262V112L320 84V212Z" fill="#9a1f3d"/>
+<path d="M50 262L320 212L590 262Q320 392 50 262Z" fill="#fff"/><path d="M50 262Q320 392 590 262V296Q320 426 50 296Z" fill="#5d0b1e"/>
+<path d="M166 96L92 278Q190 320 300 324Z" fill="#ffd9a0" opacity=".34"/><path d="M474 96L548 278Q450 320 340 324Z" fill="#ffd9a0" opacity=".34"/>
+<path d="M384 128l84 9v109l-84-16z" fill="#f0b9c2"/><path d="M412 160l32 4v78l-32-6z" fill="#8c1530"/>
+<g fill="none" stroke="#8c1530" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M186 190v88M186 238h40v40"/><path d="M262 278v-46h76v46"/></g><path d="M252 224h96v10h-96z" fill="#8c1530"/>
+<path d="M96 34h448" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+<g transform="translate(166 50) rotate(20)"><rect x="-15" y="0" width="30" height="40" rx="6" fill="#fff"/><path d="M-19 40h38v7h-38z" fill="#f0b9c2"/></g><path d="M166 34v22" stroke="#fff" stroke-width="5"/><g transform="translate(320 50) rotate(0)"><rect x="-15" y="0" width="30" height="40" rx="6" fill="#fff"/><path d="M-19 40h38v7h-38z" fill="#f0b9c2"/></g><path d="M320 34v22" stroke="#fff" stroke-width="5"/><g transform="translate(474 50) rotate(-20)"><rect x="-15" y="0" width="30" height="40" rx="6" fill="#fff"/><path d="M-19 40h38v7h-38z" fill="#f0b9c2"/></g><path d="M474 34v22" stroke="#fff" stroke-width="5"/></svg></a>
+<a class="panel" href="/shows"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M24 12C19 8 12 7 5 8v30c7-1 14 0 19 4 5-4 12-5 19-4V8c-7-1-14 0-19 4zM24 12v30"/></svg><div><h2>공연 연보</h2><p id="book-text">1976년부터 올린 공연 기록</p></div></a>
+<a class="panel" href="https://cafe.daum.net/bulnabee" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M7 18h28v13a10 10 0 0 1-10 10h-8A10 10 0 0 1 7 31zM35 21h3a5.5 5.5 0 0 1 0 11h-3M16 11V6M26 11V6"/></svg><div><h2>학마을 카페<svg class="ext" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 1.5h7.5v7.5M10.3 1.7L1.5 10.5"/></svg></h2><p>다음 카페로 바로 가기</p></div></a>
 </main>
-<footer class="foot wrap"><img src="brand/logo.webp" alt="학마을 로고. 1976년부터, 경인교육대학교 연극동아리" width="502" height="289" loading="lazy">
-<nav aria-label="바로가기"><a href="/shows">공연 연보</a><a href="/stage">무대 시뮬레이션</a><a href="https://cafe.daum.net/bulnabee" target="_blank" rel="noopener">다음 카페<svg class="ext" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 1.5h7.5v7.5M10.3 1.7L1.5 10.5"/></svg></a></nav>
-<p>화면 속 조명은 실제와 다를 수 있어요. 벽 고정과 조명 설치는 선생님이나 극장 담당자와 꼭 확인하세요.</p></footer>
+<footer class="care wrap">화면 속 조명은 실제와 다를 수 있어요. 벽 고정과 조명 설치는 선생님이나 극장 담당자와 꼭 확인하세요.</footer>
 <script type="module" src="home.js"></script>
 </body></html>
