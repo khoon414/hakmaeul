@@ -1,5 +1,5 @@
-/* 메인 홈페이지: 연보에 공연이 있으면 연보 칸에 가장 최근 공연을 보여 준다 */
-import { SHOWS } from './shows.js';
+/* 메인 홈페이지: 연보 칸에 가장 최근 공연을 보여 준다 */
+import { LISTS } from './shows.js';
 
-const last = [...SHOWS].sort((a, b) => b.year - a.year)[0];
-if (last) document.getElementById('book-text').textContent = `최근 공연: ${last.title} (${last.year})`;
+const last = LISTS.flatMap(l => l.shows).reduce((a, b) => b[0] > a[0] ? b : a);
+document.getElementById('book-text').textContent = `최근 공연: ${last[2]} (${last[0].slice(0, 4)})`;
