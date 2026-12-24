@@ -1,0 +1,88 @@
+/* 메인 홈페이지와 공연 연보의 화면 모양. 시뮬레이션(stage.html)은 style.css를 쓴다 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0d11);--ink:light-dark(#2a1015,#f8e9e6);--sub:light-dark(#6f4f54,#cba9a8);--line:light-dark(#e6d3d2,#4a2a30);--red:#8c1530;--deep:#1a0609;--seat:#2f3966;--wood:#ecc98f;--show:light-dark(#8c1530,#ff9aa9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+h1,h2,h3{font-family:"Do Hyeon","Apple SD Gothic Neo",sans-serif;font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
+p{margin:0}a{color:inherit}img{display:block;max-width:100%;height:auto}
+:focus-visible{outline:3px solid #2bb8a3;outline-offset:3px}
+.skip{position:absolute;left:12px;top:-60px;z-index:9;background:#fff;color:#2a1015;padding:10px 16px}.skip:focus{top:12px}
+.wrap{padding-left:max(5vw,20px,env(safe-area-inset-left,0px));padding-right:max(5vw,20px,env(safe-area-inset-right,0px))}
+
+/* 맨 위 메뉴 */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;color:#fff;background:var(--red)}
+.top .logo{display:flex;align-items:center;gap:10px;min-height:48px;text-decoration:none;font:400 25px/1 "Do Hyeon","Apple SD Gothic Neo",sans-serif}
+.top .logo img{width:68px}
+.top nav{display:flex;gap:clamp(2px,2vw,22px)}
+.top nav a{display:flex;align-items:center;min-height:48px;padding:0 8px;text-decoration:none;font-weight:600;font-size:16px;white-space:nowrap}
+.top nav a:hover,.top nav a[aria-current]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}
+.ext{width:.72em;height:.72em;margin-left:.3em;flex:none}
+
+/* 첫 화면: 무대 */
+.hero{position:relative;background:var(--deep);color:#fff;height:clamp(520px,56.25vw,94svh);overflow:hidden;isolation:isolate}
+.hero .top{position:absolute;inset:0 0 auto;z-index:2;background:none}
+.set,.set img{position:absolute;inset:0;width:100%;height:100%}
+.set{z-index:-1}.set img{object-fit:cover;object-position:50% 72%;opacity:0;transition:opacity 1.4s ease}
+.hero[data-cue=day] .day,.hero[data-cue=solo] .solo,.hero[data-cue=night] .night{opacity:1}
+.sign{position:absolute;left:50%;top:50%;transform:translate(-50%,-84%);width:min(22vw,40svh);text-align:center;transition:opacity 1.4s ease,color 1.4s ease}
+.sign img{width:100%}
+.sign h1{font-size:clamp(44px,min(5.6vw,10svh),104px);line-height:1;margin-top:.12em}
+.sign p{font-size:clamp(15px,1.15vw,20px);margin:.5em -20vw 0}
+.hero[data-cue=solo] .sign{opacity:.78}.hero[data-cue=night] .sign{opacity:.86}.hero[data-cue=out] .sign{opacity:.3}
+.cues{position:absolute;left:50%;transform:translateX(-50%);bottom:20px;display:flex;align-items:center;gap:4px 12px;background:#1a0609e0;border-radius:10px;padding:4px 4px 4px 16px}
+.cues span{font-size:15px;white-space:nowrap}
+.cues div{display:flex}
+.cues button{font:600 16px/1 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;color:#fff;background:none;border:0;border-radius:7px;min-width:64px;min-height:44px;padding:0 14px;cursor:pointer}
+.cues button:hover{background:#ffffff1f}.cues button[aria-pressed=true]{background:#fff;color:#8c1530}
+
+/* 세 갈래 메뉴 */
+.doors{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);grid-template-rows:1fr 1fr}
+.door{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:clamp(28px,3.6vw,60px) max(5vw,20px);text-decoration:none;color:#fff;overflow:hidden}
+.door h2{font-size:clamp(32px,3.5vw,54px)}
+.door p{max-width:34em;margin-top:12px}
+.go{display:inline-flex;align-items:center;align-self:flex-start;gap:8px;font-weight:600;min-height:48px;padding:0 20px;border-radius:9px;background:#fff;color:#2a1015}
+.door:hover .go{background:var(--wood)}
+.sim{grid-row:span 2;background:var(--red);padding-bottom:0}
+.sim .shot{border-radius:12px 12px 0 0;width:100%;margin-top:auto;box-shadow:0 0 0 1px #ffffff2e}
+.book{background:var(--wood);color:#2a1015}.book .go{background:#2a1015;color:#fff}.book:hover .go{background:var(--red)}
+.book ul{list-style:none;margin:16px 0 0;padding:0}.book li{display:flex;gap:14px;padding:5px 0}.book li b{flex:none}
+.cafe{background:var(--seat)}
+
+/* 맨 아래 */
+.foot{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:center;justify-content:space-between;background:var(--deep);color:#f8e9e6;padding-top:40px;padding-bottom:40px;font-size:15px}
+.foot>img{width:170px}.foot nav{display:flex;flex-wrap:wrap;gap:4px 24px}.foot nav a{min-height:44px;display:flex;align-items:center}
+.foot p{flex-basis:100%;color:#d3b4b3}
+
+/* 공연 연보 */
+.head{background:var(--red);color:#fff;padding-top:clamp(20px,4vw,56px);padding-bottom:clamp(32px,4.4vw,64px)}
+.head h1{font-size:clamp(44px,7vw,96px)}.head p{margin-top:12px;max-width:36em;font-size:18px}
+.tools{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-top:20px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.tools input{font:inherit;font-size:16px;flex:1 1 240px;max-width:380px;min-height:48px;padding:6px 14px;border:1px solid var(--sub);border-radius:9px;background:var(--bg);color:var(--ink)}
+.tools nav{display:flex;flex-wrap:wrap;gap:4px}.tools nav a{display:flex;align-items:center;min-height:44px;padding:0 10px;font-weight:600}
+.year{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3.4fr);gap:20px 40px;padding-top:36px;padding-bottom:36px;border-bottom:1px solid var(--line);scroll-margin-top:12px}
+.year>h2{font-size:clamp(44px,6vw,84px);color:var(--show);line-height:.95;font-variant-numeric:tabular-nums}
+.show{display:grid;grid-template-columns:128px minmax(0,1fr);gap:24px}.show+.show{margin-top:32px}
+.show .poster{width:128px;aspect-ratio:5/7;object-fit:cover;border-radius:4px;background:var(--red)}
+.show div.poster{display:grid;place-items:center;padding:22px}
+.show h3{font-size:clamp(26px,2.6vw,36px)}.show h3 small{font:600 15px/1.4 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;display:block;color:var(--sub);margin-bottom:4px}
+.show dl{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:4px 18px;margin:12px 0 0;font-size:16px}.show dt{color:var(--sub)}.show dd{margin:0}
+.show .about{margin-top:12px;max-width:42em}
+.none{padding-top:48px;padding-bottom:72px}
+.empty{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:stretch}
+.empty>div{padding-top:clamp(40px,6vw,96px);padding-bottom:clamp(40px,6vw,96px)}
+.empty h2{font-size:clamp(32px,3.8vw,56px)}.empty p{margin-top:16px;max-width:32em}
+.empty .go{margin-top:28px;background:var(--red);color:#fff;text-decoration:none}.empty .go:hover{background:#6d0f25}
+.empty>img{width:100%;height:100%;min-height:320px;object-fit:cover;object-position:62% 60%}
+
+@media(max-width:860px){.doors{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.empty{grid-template-columns:minmax(0,1fr)}.empty>img{height:62vw;min-height:0}}
+@media(max-aspect-ratio:4/5){
+  .hero{height:min(150vw,88svh)}.set img{object-position:50% 60%}
+  .sign{width:min(54vw,34svh);transform:translate(-50%,-96%)}.sign h1{font-size:min(17vw,10svh)}
+  .cues{flex-direction:column;padding:8px 4px 4px;bottom:12px}
+}
+@media(max-width:560px){
+  body{font-size:16px}.top{min-height:64px;gap:8px}.top .logo span{display:none}.top .logo img{width:60px}.top nav{gap:0}.top nav a{padding:0 7px;font-size:15px}.top nav a:last-child{margin-right:-7px}
+  .cues button{min-width:58px;padding:0 10px}
+  .year{grid-template-columns:minmax(0,1fr);gap:16px}.show{grid-template-columns:92px minmax(0,1fr);gap:16px}.show .poster{width:92px}.show div.poster{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){.set img,.sign{transition:none}}
