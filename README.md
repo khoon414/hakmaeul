@@ -23,6 +23,15 @@
 
 사이트에서는 최신순으로 보이고, 메인 홈페이지에는 가장 최근 공연이 저절로 나와요.
 
+## 연극 자료에 자료를 더하고 싶을 때
+
+[`public/library.html`](public/library.html)에서 두 곳에 더해요.
+
+1. `<nav id="items">` 안에 `<a href="#sound">자료 이름</a>`처럼 항목을 하나 더해요.
+2. `<section class="lib wrap" id="light">` 한 묶음을 복사해 그 아래에 붙이고, `id`를 1번에서 적은 이름(`sound`)으로 바꾼 뒤 카드 그림을 바꿔요.
+
+항목이 둘이 되면 위쪽에서 골라 볼 수 있게 저절로 바뀌어요.
+
 ## 치수나 색을 고치고 싶을 때
 
 고칠 만한 값은 모두 **[`public/settings.js`](public/settings.js)** 한 파일에 있어요.
