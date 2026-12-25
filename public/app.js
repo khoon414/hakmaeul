@@ -176,12 +176,13 @@ for (const k of ['save', 'share']) $(k).onclick = () => { if (!hub.S || !hub.cam
 $('files').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && !fileAct(b.dataset.a, b.dataset.v)) act(b.dataset.a, b.dataset.v); });
 $('unlamp').onclick = unlamp; $('undo').onclick = () => travel(past, future); $('redo').onclick = () => travel(future, past);
 /* WASD로 걷듯이 움직이기. e.code는 키의 자리라서 한글 입력 상태(ㅈㅁㄴㅇ)에서도 같다 */
+const STROLL = .5; // Shift로 뛸 때와 견준 평소 걸음 빠르기. 작을수록 천천히 걷는다
 const WALK = { KeyW: [0, 0, 1], KeyS: [0, 0, -1], KeyA: [-1, 0, 0], KeyD: [1, 0, 0], KeyE: [0, 1, 0], KeyQ: [0, -1, 0] }, held = new Set(); let walking = false, fast = false;
 const isTyping = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox';
 function walk() {
   if (walking || !hub.cam) return; walking = true; halt(); let before = performance.now(); markCam('');
   const step = now => { if (!held.size) { walking = false; climb(new THREE.Vector3(), 0); return; } const dt = clamp((now - before) / 1000, 0, .1); before = now; const m = [0, 1, 2].map(k => [...held].reduce((a, c) => a + WALK[c][k], 0)), f = hub.cam.getWorldDirection(new THREE.Vector3()); f.y = 0;
-    if (f.lengthSq() < .001) f.set(0, 0, -1); f.normalize(); const v = new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(m[0]).addScaledVector(f, m[2]); v.y = m[1]; if (v.lengthSq()) v.normalize().multiplyScalar(dt * Math.max(2.5, hub.cam.position.distanceTo(hub.ctl.target) * .35) * (fast ? 2.5 : 1));
+    if (f.lengthSq() < .001) f.set(0, 0, -1); f.normalize(); const v = new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(m[0]).addScaledVector(f, m[2]); v.y = m[1]; if (v.lengthSq()) v.normalize().multiplyScalar(dt * Math.max(2.5, hub.cam.position.distanceTo(hub.ctl.target) * .35) * (fast ? 1 : STROLL));
     shift(climb(v, dt)); requestAnimationFrame(step); }; requestAnimationFrame(step); }
 addEventListener('keydown', e => { fast = e.shiftKey; if (!Object.hasOwn(WALK, e.code) || e.ctrlKey || e.metaKey || e.altKey || isTyping(e)) return; e.preventDefault(); held.add(e.code); walk(); });
 addEventListener('keyup', e => { fast = e.shiftKey; held.delete(e.code); if (e.key === 'Meta' || e.key === 'Control') held.clear(); });
