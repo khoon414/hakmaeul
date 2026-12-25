@@ -21,7 +21,7 @@ export function rigPanel() {
     <div class="folds">${fold('all', '한꺼번에 바꾸기', `<div class="row">${btn('기본 조명 달기', 'rigBasic')}${btn('모두 제거', 'rigClear')}${btn('설치 목록 복사', 'rigList')}</div><p class="note">기본 조명은 무대를 여섯 구역으로 나눠 비춰요. 장면도 예시로 바뀌지만 ‘되돌리기’로 돌아올 수 있어요.</p><textarea id="sheet" rows="6" aria-label="설치 목록" readonly hidden></textarea>`)}${fold('view', '보기 설정', viewOptions())}</div>`; }
 // 고른 조명의 이름표. 연필을 누르면(hub.naming) 그 자리에서 이름을 고친다. 저장은 panels.js의 saveName
 export const lampWho = l => bulb(l.ch, l.color) + (hub.naming === l.id ? `<div class="rename"><label>이름<input type="text" id="who-name" maxlength="40" autocomplete="off" value="${esc(l.name)}" placeholder="${esc(l.own || l.name)}"></label></div>`
-  : `<div><h2>${esc(l.name)}</h2><p>${GEAR[l.type][0]} ${watt(l)}W · ${BAR_NAMES[l.bar].replace(/ \(.*/, '')} ${sideText(l.x)}</p></div>${btn(sign('pen'), 'rename', '', named('이름 고치기'))}`);
+  : `<div><h2>${esc(l.name)}</h2><p>${GEAR[l.type][0]} ${watt(l)}W</p><p>${BAR_NAMES[l.bar].replace(/ \(.*/, '')} ${sideText(l.x)}</p></div>${btn(sign('pen'), 'rename', '', named('이름 고치기'))}`);
 export function lampPanel(l) {
   const g = GEAR[l.type], half = l.bar < 3 ? BARS[l.bar][1] / 2 : 9, c = cue(), mates = l.ch ? onCh(l.ch).length - 1 : 0, all = lampOrder(), at = all.indexOf(l) + 1, v = l.ch ? c.lv[l.ch] || 0 : 0;
   return `<div class="top">${btn('목록', 'light', '', 'class="back"')}<span>${at} / ${all.length}</span>${btn('이전', 'lampStep', -1, 'aria-label="이전 조명"')}${btn('다음', 'lampStep', 1, 'aria-label="다음 조명"')}</div>
